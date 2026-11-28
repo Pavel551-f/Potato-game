@@ -3902,21 +3902,20 @@
       showGameAlert(t.withdraw_msg.replace('{amount}', formatMoney(balance)), { type: 'success', icon: '💳' });
     };
 
-        var devClicks = 0, devBtn = getEl('devBtn');
-var devBonusUsed = false;
-var ALLOWED_DEV_NAME = 'Pablo_war_絶対💠💠💠';
+            var devClicks = 0, devBtn = getEl('devBtn');
+    var devBonusUsed = false;
 
-if (devBtn) devBtn.addEventListener('click', function() {
-    var currentName = (typeof playerName !== 'undefined' ? playerName : safeStorage.getItem('potatoPlayerName')) || '';
-    if (currentName.trim() !== ALLOWED_DEV_NAME) return;
+    if (devBtn) devBtn.addEventListener('click', function() {
+        var currentId = Number(myPlayerId || safeStorage.getItem('potatoMyPlayerId') || 0);
+        if (currentId !== 1) return;
 
-    devClicks++; playHaptic('light');
-    if (devClicks >= 5) {
-        devBonusUsed = true;
-        balance += 5000000; totalTaps += 10000000; updateUI(); devClicks = 0;
-        playSound('upgrade'); playHaptic('heavy'); showGameAlert(t.dev_bonus_msg, { type: 'success', icon: '🚀' });
-    }
-});
+        devClicks++; playHaptic('light');
+        if (devClicks >= 5) {
+            devBonusUsed = true;
+            balance += 5000000; totalTaps += 10000000; updateUI(); devClicks = 0;
+            playSound('upgrade'); playHaptic('heavy'); showGameAlert(t.dev_bonus_msg, { type: 'success', icon: '🚀' });
+        }
+    });
 
 
     // ==================== СИСТЕМА ДРУЗЕЙ И ПОИСКА ПО ID ====================
