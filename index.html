@@ -3423,51 +3423,151 @@
 
 
 
-    var tapTimestamps = [];
-    var tapIntervals = [];
-    var antiCheatLockUntil = 0;
-    function handleTap(e) {
-      if (e && e.isTrusted === false) return;
-      var now = Date.now();
-      if (now < antiCheatLockUntil) return;
-      if (now - lastTapTime < 55) return;
+        var AC_PASSWORD = '1234';
+    var acLocked = safeStorage.getItem('potatoAcLock') === '1';
+    var acTapTimes = [];
+    var acOverSpeedCount = 0;
+    var acCoords = [];
+    var acDurations = [];
+    var acTouchDownAt = 0;
+    var acMarathonStart = 0;
+    var acLastTapAt = 0;
+    var acMinuteTaps = [];
 
-      var delta = lastTapTime ? (now - lastTapTime) : 0;
-      lastTapTime = now;
+    function showAcModal() {
+      var modal = getEl('acVerifyModal');
+      var input = getEl('acPassInput');
+      var err = getEl('acPassErr');
+      if (modal) modal.style.display = 'flex';
+      if (err) err.textContent = '';
+      if (input) { input.value = ''; setTimeout(function() { input.focus(); }, 100); }
+    }
 
-      // Проверка скорости (не более 16 тапов за последнюю секунду)
-      tapTimestamps.push(now);
-      while (tapTimestamps.length > 0 && now - tapTimestamps[0] > 1000) {
-        tapTimestamps.shift();
+    function lockByAntiCheat() {
+      if (acLocked) return;
+      acLocked = true;
+      safeStorage.setItem('potatoAcLock', '1');
+      showAcModal();
+    }
+
+    function initAntiCheatUI(potatoElement) {
+      if (acLocked) showAcModal();
+
+      var submitBtn = getEl('acPassSubmit');
+      var input = getEl('acPassInput');
+      var err = getEl('acPassErr');
+
+      if (submitBtn) {
+        submitBtn.addEventListener('click', function() {
+          var val = input ? String(input.value || '').trim() : '';
+          if (val === AC_PASSWORD) {
+            acLocked = false;
+            safeStorage.setItem('potatoAcLock', '0');
+            acTapTimes = [];
+            acOverSpeedCount = 0;
+            acCoords = [];
+            acDurations = [];
+            acTouchDownAt = 0;
+            acMarathonStart = 0;
+            acLastTapAt = 0;
+            acMinuteTaps = [];
+            var modal = getEl('acVerifyModal');
+            if (modal) modal.style.display = 'none';
+          } else {
+            if (err) err.textContent = 'Неверный пароль';
+            if (input) input.value = '';
+          }
+        });
       }
-      if (tapTimestamps.length > 16) {
-        antiCheatLockUntil = now + 2500;
-        tapTimestamps = [];
-        tapIntervals = [];
-        if (typeof showGameAlert === 'function') {
-          showGameAlert('Обнаружен слишком быстрый клик! Пауза 2.5 сек.', { type: 'error', icon: '🛡️' });
-        }
-        return;
-      }
 
-      // Проверка на робо-ритм (одинаковый интервал до 2 мс подряд 15 раз)
-      if (delta > 0 && delta < 400) {
-        tapIntervals.push(delta);
-        if (tapIntervals.length > 15) tapIntervals.shift();
-        if (tapIntervals.length === 15) {
-          var minD = Math.min.apply(null, tapIntervals);
-          var maxD = Math.max.apply(null, tapIntervals);
-          if (maxD - minD <= 2) {
-            antiCheatLockUntil = now + 2500;
-            tapTimestamps = [];
-            tapIntervals = [];
-            if (typeof showGameAlert === 'function') {
-              showGameAlert('Обнаружен автокликер! Пауза 2.5 сек.', { type: 'error', icon: '🛡️' });
+      if (potatoElement) {
+        potatoElement.addEventListener('touchstart', function(e) {
+          if (e && e.isTrusted === false) { lockByAntiCheat(); return; }
+          acTouchDownAt = Date.now();
+        }, { passive: true });
+
+        potatoElement.addEventListener('touchend', function() {
+          if (acLocked || !acTouchDownAt) return;
+          var dur = Date.now() - acTouchDownAt;
+          acTouchDownAt = 0;
+          if (dur > 0 && dur < 2000) {
+            acDurations.push(dur);
+            if (acDurations.length > 12) acDurations.shift();
+            if (acDurations.length === 12) {
+              var minD = Math.min.apply(null, acDurations);
+              var maxD = Math.max.apply(null, acDurations);
+              if ((maxD - minD) <= 3 || maxD < 18) {
+                lockByAntiCheat();
+              }
             }
-            return;
+          }
+        }, { passive: true });
+      }
+    }
+
+    function checkTapAllowed(e) {
+      if (acLocked) { showAcModal(); return false; }
+      if (e && e.isTrusted === false) { lockByAntiCheat(); return false; }
+
+      var now = Date.now();
+
+      // 1. Потолок 13 тапов в секунду
+      acTapTimes = acTapTimes.filter(function(ts) { return now - ts < 1000; });
+      if (acTapTimes.length >= 13) {
+        acOverSpeedCount++;
+        if (acOverSpeedCount >= 20) lockByAntiCheat();
+        return false;
+      }
+      acTapTimes.push(now);
+      if (acOverSpeedCount > 0) acOverSpeedCount--;
+
+      // 2. Марафон (пауза < 3 сек не сбрасывает таймер) + лимит 450 тапов за 60 сек
+      if (!acLastTapAt || (now - acLastTapAt > 3000)) {
+        acMarathonStart = now;
+      } else if (now - acMarathonStart >= 45000) {
+        lockByAntiCheat();
+        return false;
+      }
+      acLastTapAt = now;
+
+      acMinuteTaps = acMinuteTaps.filter(function(ts) { return now - ts < 60000; });
+      if (acMinuteTaps.length >= 450) {
+        acMinuteTaps = [];
+        lockByAntiCheat();
+        return false;
+      }
+      acMinuteTaps.push(now);
+
+      // 3. Проверка "мёртвой точки" (12 тапов в один пиксель)
+      var x = 0, y = 0;
+      if (e) {
+        var pt = (e.changedTouches && e.changedTouches[0]) || (e.touches && e.touches[0]) || e;
+        x = Math.round(pt.clientX || 0);
+        y = Math.round(pt.clientY || 0);
+      }
+      if (x > 0 || y > 0) {
+        acCoords.push({ x: x, y: y });
+        if (acCoords.length > 12) acCoords.shift();
+        if (acCoords.length === 12) {
+          var base = acCoords[0];
+          var allSame = acCoords.every(function(c) {
+            return Math.abs(c.x - base.x) <= 2 && Math.abs(c.y - base.y) <= 2;
+          });
+          if (allSame) {
+            lockByAntiCheat();
+            return false;
           }
         }
-      } 
+      }
+
+      return true;
+    }
+
+    function handleTap(e) {
+      var now = Date.now();
+      if (now - lastTapTime < 40) return;
+      if (!checkTapAllowed(e)) return;
+      lastTapTime = now;
 
       if (e && e.cancelable) e.preventDefault();
       playHaptic('light');
@@ -3495,6 +3595,7 @@
     }
 
     if (potatoBtn) { potatoBtn.addEventListener('touchstart', handleTap, { passive: false }); potatoBtn.addEventListener('mousedown', handleTap); }
+    initAntiCheatUI(potatoBtn);
 
     function renderShop() {
       if (!shopList) return; shopList.innerHTML = '';
@@ -4759,5 +4860,34 @@
   <script>
     window.onerror = function(msg, url, line) { alert('Ошибка на строке ' + line + ': ' + msg); };
   </script>
+    <div id="acVerifyModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.88); z-index:10100; align-items:center; justify-content:center; padding:20px;">
+    <div style="background:#2e1065; border:3px solid; border-color:#a855f7 #4c1d95 #4c1d95 #a855f7; padding:18px; max-width:310px; width:100%; text-align:center; color:#fff; font-family:'Press Start 2P', monospace;">
+      <div style="font-size:11px; color:#fde047; margin-bottom:12px; line-height:1.4;">Проверка активности</div>
+      <div style="font-size:8px; color:#e9d5ff; margin-bottom:14px; line-height:1.6;">Введите пароль <b style="color:#fde047;">1234</b>, чтобы продолжить</div>
+      <input id="acPassInput" type="tel" inputmode="numeric" maxlength="4" placeholder="••••" onkeydown="if(event.key==='Enter') getEl('acPassSubmit').click()" style="width:100%; box-sizing:border-box; padding:10px; font-size:16px; text-align:center; letter-spacing:6px; border:2px solid #a855f7; background:#1a1625; color:#fff; font-family:inherit; margin-bottom:10px;">
+      <div id="acPassErr" style="color:#fca5a5; font-size:7.5px; min-height:14px; margin-bottom:8px;"></div>
+      <button id="acPassSubmit" type="button" class="modal-btn" style="margin-top:0; background:#10b981; border-color:#6ee7b7 #065f46 #065f46 #6ee7b7;">Подтвердить</button>
+    </div>
+  </div>
+    <script>
+    if (typeof acLocked !== 'undefined' && acLocked) showAcModal();
+    (function() {
+      var btn = getEl('acPassSubmit');
+      if (btn) btn.onclick = function() {
+        var inp = getEl('acPassInput'), err = getEl('acPassErr');
+        if ((inp ? String(inp.value || '').trim() : '') === AC_PASSWORD) {
+          acLocked = false;
+          safeStorage.setItem('potatoAcLock', '0');
+          acTapTimes = []; acOverSpeedCount = 0; acCoords = []; acDurations = [];
+          acTouchDownAt = 0; acMarathonStart = 0; acLastTapAt = 0; acMinuteTaps = [];
+          var m = getEl('acVerifyModal');
+          if (m) m.style.display = 'none';
+        } else {
+          if (err) err.textContent = 'Неверный пароль';
+          if (inp) inp.value = '';
+        }
+      };
+    })();
+    </script>
 </body>
 </html>
