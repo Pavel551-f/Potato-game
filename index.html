@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
@@ -4205,30 +4206,34 @@
         safeStorage.setItem('potatoDeviceKey', deviceKey);
       }
       var payload = {
-        tgId: u.id ? String(u.id) : null,
-        deviceKey: deviceKey,
-        devBypass: Boolean(devBonusUsed),
-        localPlayerId: myPlayerId,
-        username: u.username || '',
-        firstName: u.first_name || '',
-        lastName: u.last_name || '',
-        name: userName || t.player,
-        photoUrl: userPhoto || '',
-        totalTaps: totalTaps,
-        balance: Number(balance.toFixed(3)),
-        maxUpgrade: maxUpgrade,
-        equippedSkin: equippedSkin,
-        badges: getDisplayedProfileBadges()
-      };
+            tgId: u.id ? String(u.id) : null,
+    deviceKey: deviceKey,
+    devBypass: Boolean(devBonusUsed),
+    localPlayerId: myPlayerId,
+    username: u.username || '',
+    firstName: u.first_name || '',
+    lastName: u.last_name || '',
+    name: userName || t.player,
+    photoUrl: userPhoto || '',
+    totalTaps: totalTaps,
+    balance: Number(balance.toFixed(3)),
+    maxUpgrade: maxUpgrade,
+    equippedSkin: equippedSkin,
+    badges: getDisplayedProfileBadges()
+  };
 
-      fetch(baseUrl + '/api/sync', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      })
-      .then(function(res) { return res.json(); })
-      .then(function(data) {
+  fetch(baseUrl + '/api/sync', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  })
+  .then(function(res) { return res.json(); })
+              .then(function(data) {
         if (data && data.ok) {
+          if (safeStorage.getItem('potatoBanned') === '1') {
+            safeStorage.setItem('potatoBanned', '0');
+            if (typeof hideBanModal === 'function') hideBanModal();
+          }
           if (data.player && data.player.id) {
             devBonusUsed = false;
             myPlayerId = parseInt(data.player.id, 10) || myPlayerId;
@@ -4239,6 +4244,13 @@
             safeStorage.setItem('potatoMyPlayerId', 0);
             updateMyIdDisplays();
           }
+        } else if (data && data.banned) {
+          if (data.playerId) {
+            myPlayerId = parseInt(data.playerId, 10) || myPlayerId;
+            safeStorage.setItem('potatoMyPlayerId', myPlayerId);
+          }
+          safeStorage.setItem('potatoBanned', '1');
+          if (typeof showBanModal === 'function') showBanModal(myPlayerId);
         }
         if (callback) callback(data);
       })
@@ -4889,5 +4901,70 @@
       };
     })();
     </script>
+    <div id="banModal" style="display:none; position:fixed; inset:0; background:rgba(10,5,20,0.96); z-index:10200; align-items:center; justify-content:center; padding:20px;">
+    <div style="background:#2e1065; border:3px solid; border-color:#fca5a5 #991b1b #991b1b #fca5a5; padding:18px; max-width:320px; width:100%; text-align:center; color:#fff; font-family:'Press Start 2P', monospace;">
+      <div style="font-size:28px; margin-bottom:10px;">🚫</div>
+      <div style="font-size:11px; color:#fca5a5; margin-bottom:12px; line-height:1.4;">Аккаунт заблокирован</div>
+      <div style="font-size:8px; color:#e9d5ff; margin-bottom:12px; line-height:1.6;">Доступ закрыт за использование читов или накрутку.</div>
+      <div style="background:rgba(0,0,0,0.45); border:2px solid #a855f7; padding:8px; margin-bottom:12px; font-size:8.5px; color:#fde047;">
+        Ваш ID: <span id="banPlayerIdText">#0</span>
+        <button type="button" onclick="copyBannedId()" style="margin-left:6px; padding:4px 6px; font-size:7px; background:#8b5cf6; color:#fff; border:1px solid #c084fc; font-family:inherit; cursor:pointer;">📋</button>
+      </div>
+      <div style="font-size:7.5px; color:#c4b5fd; margin-bottom:12px; line-height:1.6;">Для разблокировки напишите в поддержку и укажите свой ID:<br><b style="color:#fde047;">@negaduushchiyXD</b></div>
+      <div id="banStatusMsg" style="font-size:7px; color:#fca5a5; min-height:12px; margin-bottom:8px;"></div>
+      <button type="button" onclick="openSupportFromBan()" class="modal-btn" style="margin-top:0; margin-bottom:8px; background:#3b82f6; border-color:#93c5fd #1e40af #1e40af #93c5fd;">✉️ Написать в поддержку</button>
+      <button type="button" onclick="checkBanStatus()" class="modal-btn" style="margin-top:0; background:#10b981; border-color:#6ee7b7 #065f46 #065f46 #6ee7b7;">🔄 Проверить статус</button>
+    </div>
+  </div>
+
+  <script>
+    function showBanModal(pid) {
+      var curId = Number(pid || myPlayerId || safeStorage.getItem('potatoMyPlayerId') || 0);
+      if (curId === 1) return;
+      var modal = getEl('banModal');
+      var idEl = getEl('banPlayerIdText');
+      if (idEl) idEl.innerText = curId > 0 ? ('#' + curId) : 'не присвоен';
+      if (modal) modal.style.display = 'flex';
+    }
+    function hideBanModal() {
+      var modal = getEl('banModal');
+      if (modal) modal.style.display = 'none';
+    }
+    function copyBannedId() {
+      var curId = Number(myPlayerId || safeStorage.getItem('potatoMyPlayerId') || 0);
+      if (curId <= 0) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(String(curId)).catch(function() {});
+      }
+      var msg = getEl('banStatusMsg');
+      if (msg) { msg.style.color = '#6ee7b7'; msg.innerText = 'ID #' + curId + ' скопирован!'; }
+    }
+    function openSupportFromBan() {
+      var url = 'https://t.me/negaduushchiyXD';
+      if (typeof tg !== 'undefined' && tg && typeof tg.openTelegramLink === 'function') {
+        try { tg.openTelegramLink(url); return; } catch (e) {}
+      }
+      window.open(url, '_blank');
+    }
+    function checkBanStatus() {
+      var msg = getEl('banStatusMsg');
+      if (msg) { msg.style.color = '#fde047'; msg.innerText = 'Проверка статуса...'; }
+      if (typeof syncPlayerProfileWithServer === 'function') {
+        syncPlayerProfileWithServer(function(data) {
+          if (data && data.ok) {
+            safeStorage.setItem('potatoBanned', '0');
+            hideBanModal();
+          } else if (msg) {
+            msg.style.color = '#fca5a5';
+            msg.innerText = 'Аккаунт всё ещё заблокирован';
+          }
+        });
+      }
+    }
+    if (safeStorage.getItem('potatoBanned') === '1') {
+      showBanModal();
+    }
+  </script>
+  </script>
 </body>
 </html>
