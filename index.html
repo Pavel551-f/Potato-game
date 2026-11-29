@@ -4031,6 +4031,7 @@
     var acExpectedAnswer = null;
     var acLastQuestion = '';
     var acGraceUntil = 0;
+    var acSolveCount = 0;
     var acTapTimes = [];
     var acIntervals = [];
     var acOverSpeedCount = 0;
@@ -4118,7 +4119,8 @@
 
       acLocked = false;
       acExpectedAnswer = null;
-      acGraceUntil = Date.now() + 5 * 60 * 1000;
+      acSolveCount += 1;
+      acGraceUntil = Date.now() + (acSolveCount === 1 ? 4000 : 1500);
       safeStorage.setItem('potatoAcLock', '0');
       resetAcCounters();
 
@@ -4206,22 +4208,22 @@
       acTapTimes = acTapTimes.filter(function(ts) { return now - ts < 1000; });
       if (acTapTimes.length >= 18) {
         acOverSpeedCount++;
-        if (acOverSpeedCount >= 18) lockByAntiCheat();
+        if (acOverSpeedCount >= 6) lockByAntiCheat();
         return false;
       }
       acTapTimes.push(now);
-      if (acOverSpeedCount > 0) acOverSpeedCount--;
+      if (acOverSpeedCount > 0 && acTapTimes.length <= 8) acOverSpeedCount--;
 
-      // Льготный период 5 минут после успешного прохождения капчи для мягких эвристик
+      // Короткий буфер после прохождения капчи (4 сек после 1-го раза, 1.5 сек при повторных)
       var inGrace = now < acGraceUntil;
 
-      // 2. Анализ роботизированной ритмичности интервалов (stdDev < 3.5 мс на 14 тапах подряд)
+      // 2. Анализ роботизированной ритмичности интервалов (stdDev < 3.5 мс на 12 тапах подряд)
       if (!inGrace && acLastTapAt > 0) {
         var delta = now - acLastTapAt;
         if (delta >= 40 && delta <= 250) {
           acIntervals.push(delta);
-          if (acIntervals.length > 14) acIntervals.shift();
-          if (acIntervals.length === 14) {
+          if (acIntervals.length > 12) acIntervals.shift();
+          if (acIntervals.length === 12) {
             var sum = 0;
             for (var ii = 0; ii < acIntervals.length; ii++) sum += acIntervals[ii];
             var mean = sum / acIntervals.length;
@@ -4258,7 +4260,7 @@
       }
       acMinuteTaps.push(now);
 
-      // 4. Комбинированная проверка автокликера: 16 тапов в 1 и ту же точку (<= 1px) И одинаковая длительность касания
+      // 4. Комбинированная проверка автокликера: 12 тапов в 1 и ту же точку (<= 1px) И одинаковая длительность касания
       var x = 0, y = 0;
       if (touchPoint) {
         x = Math.round(touchPoint.clientX || 0);
@@ -4270,14 +4272,15 @@
       }
       if (!inGrace && (x > 0 || y > 0)) {
         acCoords.push({ x: x, y: y });
-        if (acCoords.length > 16) acCoords.shift();
-        if (acCoords.length === 16 && acDurations.length === 16) {
+        if (acCoords.length > 12) acCoords.shift();
+        if (acCoords.length === 12 && acDurations.length >= 12) {
+          var recentDurs = acDurations.slice(-12);
           var base = acCoords[0];
           var allExactPixel = acCoords.every(function(c) {
             return Math.abs(c.x - base.x) <= 1 && Math.abs(c.y - base.y) <= 1;
           });
-          var minD = Math.min.apply(null, acDurations);
-          var maxD = Math.max.apply(null, acDurations);
+          var minD = Math.min.apply(null, recentDurs);
+          var maxD = Math.max.apply(null, recentDurs);
           if (allExactPixel && (maxD - minD) <= 2) {
             lockByAntiCheat();
             return false;
