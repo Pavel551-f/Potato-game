@@ -540,8 +540,8 @@
 
     .floating-tap-item {
       position: fixed;
-      left: 0;
-      top: 0;
+      left: -9999px;
+      top: -9999px;
       font-family: 'Press Start 2P', 'Courier New', monospace;
       font-size: 14px;
       font-weight: bold;
@@ -550,7 +550,6 @@
       pointer-events: none;
       user-select: none;
       opacity: 0;
-      transform: translate3d(-9999px, -9999px, 0);
       will-change: transform, opacity;
     }
 
@@ -561,11 +560,11 @@
     @keyframes floatTapGpu {
       0% {
         opacity: 1;
-        transform: translate3d(var(--x), var(--y), 0) translate(-50%, -50%) scale(1);
+        transform: translate(-50%, -50%) translate3d(0, 0, 0) scale(1);
       }
       100% {
         opacity: 0;
-        transform: translate3d(var(--x), calc(var(--y) - 90px), 0) translate(-50%, -50%) scale(1.5);
+        transform: translate(-50%, -50%) translate3d(0, -90px, 0) scale(1.5);
       }
     }
 
@@ -4197,7 +4196,7 @@
       }
     }
 
-    function checkTapAllowed(e) {
+    function checkTapAllowed(e, touchPoint) {
       if (acLocked) { showAcModal(); return false; }
       if (e && e.isTrusted === false) { lockByAntiCheat(); return false; }
 
@@ -4261,7 +4260,10 @@
 
       // 4. Комбинированная проверка автокликера: 16 тапов в 1 и ту же точку (<= 1px) И одинаковая длительность касания
       var x = 0, y = 0;
-      if (e) {
+      if (touchPoint) {
+        x = Math.round(touchPoint.clientX || 0);
+        y = Math.round(touchPoint.clientY || 0);
+      } else if (e) {
         var pt = (e.changedTouches && e.changedTouches[0]) || (e.touches && e.touches[0]) || e;
         x = Math.round(pt.clientX || 0);
         y = Math.round(pt.clientY || 0);
@@ -4286,10 +4288,11 @@
       return true;
     }
 
-    var POOL_SIZE = 28;
+    var POOL_SIZE = 36;
     var floatingPool = [];
     var poolCursor = 0;
     var poolLayerEl = null;
+    var lastTouchTime = 0;
 
     function initFloatingPool() {
       if (floatingPool.length > 0) return;
@@ -4299,6 +4302,11 @@
       for (var i = 0; i < POOL_SIZE; i++) {
         var el = document.createElement('div');
         el.className = 'floating-tap-item';
+        el.addEventListener('animationend', function() {
+          this.classList.remove('is-animating');
+          this.style.left = '-9999px';
+          this.style.top = '-9999px';
+        });
         frag.appendChild(el);
         floatingPool.push(el);
       }
@@ -4312,17 +4320,51 @@
       poolCursor = (poolCursor + 1) % POOL_SIZE;
 
       el.textContent = '+' + formatMoney(amount);
-      el.style.setProperty('--x', clientX + 'px');
-      el.style.setProperty('--y', clientY + 'px');
+      el.style.left = clientX + 'px';
+      el.style.top = clientY + 'px';
       el.classList.remove('is-animating');
-
-      requestAnimationFrame(function() {
-        el.classList.add('is-animating');
-      });
+      void el.offsetWidth;
+      el.classList.add('is-animating');
     }
 
     function handleTap(e) {
       var now = Date.now();
+      var isTouch = Boolean(e && e.type && e.type.indexOf('touch') === 0);
+
+      if (isTouch) {
+        lastTouchTime = now;
+        if (e.cancelable) e.preventDefault();
+
+        var touches = (e.changedTouches && e.changedTouches.length > 0)
+          ? e.changedTouches
+          : ((e.touches && e.touches.length > 0) ? e.touches : null);
+
+        if (!touches) return;
+
+        var count = Math.min(touches.length, 5);
+        var anyTapped = false;
+        var effectiveTapValue = cachedTapValue;
+
+        for (var i = 0; i < count; i++) {
+          var touch = touches[i];
+          if (!checkTapAllowed(e, touch)) break;
+          anyTapped = true;
+          balance += effectiveTapValue;
+          totalTaps += 1;
+          var tx = (touch && typeof touch.clientX === 'number') ? touch.clientX : (window.innerWidth / 2);
+          var ty = (touch && typeof touch.clientY === 'number') ? touch.clientY : (window.innerHeight / 2);
+          spawnFloatingTap(tx, ty, effectiveTapValue);
+        }
+
+        if (anyTapped) {
+          lastTapTime = now;
+          playHaptic('light');
+          updateTapHUD();
+        }
+        return;
+      }
+
+      if (now - lastTouchTime < 500) return;
       if (now - lastTapTime < 40) return;
       if (!checkTapAllowed(e)) return;
       lastTapTime = now;
@@ -4335,10 +4377,7 @@
       updateTapHUD();
 
       var clientX = window.innerWidth / 2, clientY = window.innerHeight / 2;
-      if (e && e.touches && e.touches[0]) {
-        clientX = e.touches[0].clientX;
-        clientY = e.touches[0].clientY;
-      } else if (e && e.clientX) {
+      if (e && typeof e.clientX === 'number' && typeof e.clientY === 'number') {
         clientX = e.clientX;
         clientY = e.clientY;
       }
