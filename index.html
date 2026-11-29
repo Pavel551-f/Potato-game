@@ -211,6 +211,7 @@
     .potato-wrap {
       width: 168px; height: 168px; cursor: pointer; display: flex; align-items: center; justify-content: center;
       position: relative; z-index: 10; border-radius: 24px; transition: transform 0.1s ease;
+      touch-action: manipulation;
     }
 
     .potato-emoji { font-size: 98px; transition: transform 0.1s; pointer-events: none; filter: drop-shadow(0 10px 15px rgba(0,0,0,0.5)); }
@@ -529,13 +530,13 @@
     .float-text { position: fixed; font-size: 14px; color: #f5d0fe; text-shadow: 2px 2px 0 #000; pointer-events: none; z-index: 100; animation: floatUp 0.8s ease-out forwards; }
     @keyframes floatUp { 0% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -150%) scale(1.5); } }
 
-    /* Stage 1 Optimization: GPU Object Pool Layer for Floating Tap Numbers */
+    /* GPU Object Pool Layer for Floating Tap Numbers */
     #floating-pool-layer {
       position: fixed;
       inset: 0;
       pointer-events: none;
       overflow: hidden;
-      z-index: 100;
+      z-index: 9999;
     }
 
     .floating-tap-item {
@@ -546,26 +547,31 @@
       font-size: 14px;
       font-weight: bold;
       color: #f5d0fe;
-      text-shadow: 2px 2px 0 #000;
+      text-shadow: 2px 2px 0 #000, 0 0 8px rgba(245, 208, 254, 0.45);
       pointer-events: none;
       user-select: none;
+      white-space: nowrap;
       opacity: 0;
       transform: translate3d(-9999px, -9999px, 0);
       will-change: transform, opacity;
     }
 
     .floating-tap-item.is-animating {
-      animation: floatTapGpu 0.8s ease-out forwards;
+      animation: floatTapGpu 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
 
     @keyframes floatTapGpu {
       0% {
         opacity: 1;
-        transform: translate3d(var(--x), var(--y), 0) translate(-50%, -50%) scale(1);
+        transform: translate3d(var(--x), var(--y), 0) translate(-50%, -50%) scale(0.9);
+      }
+      18% {
+        opacity: 1;
+        transform: translate3d(var(--x-mid), var(--y-mid), 0) translate(-50%, -50%) scale(1.18);
       }
       100% {
         opacity: 0;
-        transform: translate3d(var(--x), calc(var(--y) - 90px), 0) translate(-50%, -50%) scale(1.5);
+        transform: translate3d(var(--x-end), var(--y-end), 0) translate(-50%, -50%) scale(1.35);
       }
     }
 
@@ -4049,41 +4055,61 @@
       var el = floatingPool[poolCursor];
       poolCursor = (poolCursor + 1) % POOL_SIZE;
 
-      el.textContent = '+' + formatMoney(amount);
+      var formattedAmount = tapValue < 1 ? formatMoney(amount, 3) : formatMoney(Math.trunc(amount), 0);
+      var jitterX = Math.floor(Math.random() * 45) - 22;
+
+      el.textContent = '+' + formattedAmount;
       el.style.setProperty('--x', clientX + 'px');
       el.style.setProperty('--y', clientY + 'px');
-      el.classList.remove('is-animating');
+      el.style.setProperty('--x-mid', (clientX + Math.round(jitterX * 0.45)) + 'px');
+      el.style.setProperty('--y-mid', (clientY - 24) + 'px');
+      el.style.setProperty('--x-end', (clientX + jitterX) + 'px');
+      el.style.setProperty('--y-end', (clientY - 95) + 'px');
 
-      requestAnimationFrame(function() {
-        el.classList.add('is-animating');
-      });
+      el.classList.remove('is-animating');
+      void el.offsetWidth;
+      el.classList.add('is-animating');
     }
 
     function handleTap(e) {
+      if (e && e.pointerType === 'mouse' && e.button !== 0) return;
+
       var now = Date.now();
       if (now - lastTapTime < 40) return;
       if (!checkTapAllowed(e)) return;
       lastTapTime = now;
 
-      if (e && e.cancelable) e.preventDefault();
+      if (e && e.cancelable && e.type !== 'pointerdown') e.preventDefault();
       playHaptic('light');
       var effectiveTapValue = cachedTapValue;
       balance += effectiveTapValue;
       totalTaps += 1;
       updateTapHUD();
 
-      var clientX = window.innerWidth / 2, clientY = window.innerHeight / 2;
-      if (e && e.touches && e.touches[0]) {
-        clientX = e.touches[0].clientX;
-        clientY = e.touches[0].clientY;
-      } else if (e && e.clientX) {
-        clientX = e.clientX;
-        clientY = e.clientY;
+      var rect = potatoBtn ? potatoBtn.getBoundingClientRect() : null;
+      var fallbackX = rect ? (rect.left + rect.width / 2) : (window.innerWidth / 2);
+      var fallbackY = rect ? (rect.top + rect.height / 2) : (window.innerHeight / 2);
+      var clientX = fallbackX;
+      var clientY = fallbackY;
+
+      if (e) {
+        var pt = (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]) || e;
+        if (typeof pt.clientX === 'number' && typeof pt.clientY === 'number' && (pt.clientX > 0 || pt.clientY > 0)) {
+          clientX = pt.clientX;
+          clientY = pt.clientY;
+        }
       }
       spawnFloatingTap(clientX, clientY, effectiveTapValue);
     }
 
-    if (potatoBtn) { potatoBtn.addEventListener('touchstart', handleTap, { passive: false }); potatoBtn.addEventListener('mousedown', handleTap); }
+    if (potatoBtn) {
+      if (window.PointerEvent) {
+        potatoBtn.addEventListener('pointerdown', handleTap);
+      } else {
+        potatoBtn.addEventListener('touchstart', handleTap, { passive: false });
+        potatoBtn.addEventListener('mousedown', handleTap);
+      }
+    }
     initAntiCheatUI(potatoBtn);
 
     function renderShop() {
