@@ -529,6 +529,46 @@
     .float-text { position: fixed; font-size: 14px; color: #f5d0fe; text-shadow: 2px 2px 0 #000; pointer-events: none; z-index: 100; animation: floatUp 0.8s ease-out forwards; }
     @keyframes floatUp { 0% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -150%) scale(1.5); } }
 
+    /* Stage 1 Optimization: GPU Object Pool Layer for Floating Tap Numbers */
+    #floating-pool-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 100;
+    }
+
+    .floating-tap-item {
+      position: fixed;
+      left: 0;
+      top: 0;
+      font-family: 'Press Start 2P', 'Courier New', monospace;
+      font-size: 14px;
+      font-weight: bold;
+      color: #f5d0fe;
+      text-shadow: 2px 2px 0 #000;
+      pointer-events: none;
+      user-select: none;
+      opacity: 0;
+      transform: translate3d(-9999px, -9999px, 0);
+      will-change: transform, opacity;
+    }
+
+    .floating-tap-item.is-animating {
+      animation: floatTapGpu 0.8s ease-out forwards;
+    }
+
+    @keyframes floatTapGpu {
+      0% {
+        opacity: 1;
+        transform: translate3d(var(--x), var(--y), 0) translate(-50%, -50%) scale(1);
+      }
+      100% {
+        opacity: 0;
+        transform: translate3d(var(--x), calc(var(--y) - 90px), 0) translate(-50%, -50%) scale(1.5);
+      }
+    }
+
     .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 10000; justify-content: center; align-items: center; }
     .modal-content {
       background: #2e1065; padding: 18px; width: 90%; max-width: 320px; text-align: left;
@@ -676,6 +716,7 @@
 
   <div id="eventBanner" onclick="handleEventBannerClick()"><span id="eventBannerText"></span></div>
   <div id="error-screen"></div>
+  <div id="floating-pool-layer" aria-hidden="true"></div>
 
   <div class="modal-overlay" id="langModal">
     <div class="modal-content" style="text-align: center;">
@@ -1103,6 +1144,10 @@
       setItem: function(key, val) {
         try { window.localStorage.setItem(key, String(val)); }
         catch (e) { memoryStorage[key] = String(val); }
+      },
+      removeItem: function(key) {
+        try { window.localStorage.removeItem(key); }
+        catch (e) { delete memoryStorage[key]; }
       }
     };
 
@@ -2096,66 +2141,168 @@
     var ALL_BADGE_KEYS = ["bm_regular", "halloween_2026", "newyear_2026", "valentine_2026", "feb23_2026", "march8_2026", "april_2026"];
     var CALENDAR_ICONS = ["🪙", "💵", "💰", "💎", "🥔", "📦", "🔥", "⚡", "👑", "🌟", "🚀", "🍟"];
 
-    var balance = parseFloat(safeStorage.getItem('potatoBalance')) || 0;
-    var tapValue = parseFloat(safeStorage.getItem('tapValue')) || 0.001;
-    var maxUpgrade = parseInt(safeStorage.getItem('maxUpgrade'), 10) || 0;
-    var totalTaps = Number(safeStorage.getItem('totalTaps')) || 0;
-    var casinoPlaysCount = parseInt(safeStorage.getItem('casinoPlaysCount'), 10) || 0;
-    var claimed = safeJsonParse(safeStorage.getItem('claimed'), []);
-    var unlockedAch = safeJsonParse(safeStorage.getItem('unlockedAch'), []);
-    var hasAutoclicker = safeStorage.getItem('hasAutoclicker') === 'true';
-    var autoValue = parseFloat(safeStorage.getItem('autoValue')) || 0.0001;
-    var autoInterval = parseInt(safeStorage.getItem('autoInterval'), 10) || 50000;
-    var autoValueLevel = parseInt(safeStorage.getItem('autoValueLevel'), 10) || 0;
-    var autoSpeedLevel = parseInt(safeStorage.getItem('autoSpeedLevel'), 10) || 0;
-    var ownedSkins = safeJsonParse(safeStorage.getItem('ownedSkins'), [0]);
-    var equippedSkin = parseInt(safeStorage.getItem('equippedSkin'), 10) || 0;
+    // ==================== STAGE 1: UNIFIED STORAGE & MIGRATION ====================
+    var UNIFIED_SAVE_KEY = 'potatoSaveData_v1';
+    var SAVE_DEBOUNCE_MS = 1200;
+    var LEGACY_SAVE_KEYS = [
+      'potatoBalance', 'tapValue', 'maxUpgrade', 'totalTaps', 'casinoPlaysCount',
+      'claimed', 'unlockedAch', 'hasAutoclicker', 'autoValue', 'autoInterval',
+      'autoValueLevel', 'autoSpeedLevel', 'ownedSkins', 'equippedSkin', 'lastGiftTime',
+      'streakDays', 'lastCalendarClaimDate', 'lastCalendarReward',
+      'hasMoaiAmulet', 'moaiEquipped', 'lastMoaiSaveDate',
+      'hasKingCrown', 'crownEquipped', 'hasCandyBasket', 'candyBasketEquipped',
+      'hasClownMask', 'clownMaskEquipped', 'hasCupidArrow', 'cupidArrowEquipped',
+      'hasNewYearTree', 'newYearTreeEquipped', 'hasHammerItem', 'hammerItemEquipped',
+      'hasLilyItem', 'lilyItemEquipped', 'manualEventsDisabled', 'forcedEventKey',
+      'bmCycleId', 'lastBlackMarket', 'blackMarketEnd', 'bmBoughtInCycle',
+      'bmNotifiedOpenCycle', 'bmNotifiedCloseCycle', 'notifiedSeasons',
+      'eventHistory', 'earnedBadges', 'selectedProfileBadges'
+    ];
 
-    var streakDays = parseInt(safeStorage.getItem('streakDays'), 10) || 0;
-    var lastCalendarClaimDate = safeStorage.getItem('lastCalendarClaimDate') || '';
-    var lastCalendarReward = safeStorage.getItem('lastCalendarReward') || null;
+    function loadOrMigrateUnifiedState() {
+      var rawUnified = safeStorage.getItem(UNIFIED_SAVE_KEY);
+      if (rawUnified) {
+        var parsed = safeJsonParse(rawUnified, null);
+        if (parsed && typeof parsed === 'object') {
+          return parsed;
+        }
+      }
 
-    var hasMoaiAmulet = safeStorage.getItem('hasMoaiAmulet') === 'true';
-    var moaiEquipped = safeStorage.getItem('moaiEquipped') !== 'false';
-    var lastMoaiSaveDate = safeStorage.getItem('lastMoaiSaveDate') || '';
+      var hasLegacy = false;
+      for (var i = 0; i < LEGACY_SAVE_KEYS.length; i++) {
+        if (safeStorage.getItem(LEGACY_SAVE_KEYS[i]) !== null) {
+          hasLegacy = true;
+          break;
+        }
+      }
 
-    var hasKingCrown = safeStorage.getItem('hasKingCrown') === 'true';
-    var crownEquipped = safeStorage.getItem('crownEquipped') !== 'false';
+      var migrated = {
+        balance: parseFloat(safeStorage.getItem('potatoBalance')) || 0,
+        tapValue: parseFloat(safeStorage.getItem('tapValue')) || 0.001,
+        maxUpgrade: parseInt(safeStorage.getItem('maxUpgrade'), 10) || 0,
+        totalTaps: Number(safeStorage.getItem('totalTaps')) || 0,
+        casinoPlaysCount: parseInt(safeStorage.getItem('casinoPlaysCount'), 10) || 0,
+        claimed: safeJsonParse(safeStorage.getItem('claimed'), []),
+        unlockedAch: safeJsonParse(safeStorage.getItem('unlockedAch'), []),
+        hasAutoclicker: safeStorage.getItem('hasAutoclicker') === 'true',
+        autoValue: parseFloat(safeStorage.getItem('autoValue')) || 0.0001,
+        autoInterval: parseInt(safeStorage.getItem('autoInterval'), 10) || 50000,
+        autoValueLevel: parseInt(safeStorage.getItem('autoValueLevel'), 10) || 0,
+        autoSpeedLevel: parseInt(safeStorage.getItem('autoSpeedLevel'), 10) || 0,
+        ownedSkins: safeJsonParse(safeStorage.getItem('ownedSkins'), [0]),
+        equippedSkin: parseInt(safeStorage.getItem('equippedSkin'), 10) || 0,
+        lastGiftTime: parseInt(safeStorage.getItem('lastGiftTime'), 10) || 0,
+        streakDays: parseInt(safeStorage.getItem('streakDays'), 10) || 0,
+        lastCalendarClaimDate: safeStorage.getItem('lastCalendarClaimDate') || '',
+        lastCalendarReward: safeStorage.getItem('lastCalendarReward') || null,
+        hasMoaiAmulet: safeStorage.getItem('hasMoaiAmulet') === 'true',
+        moaiEquipped: safeStorage.getItem('moaiEquipped') !== 'false',
+        lastMoaiSaveDate: safeStorage.getItem('lastMoaiSaveDate') || '',
+        hasKingCrown: safeStorage.getItem('hasKingCrown') === 'true',
+        crownEquipped: safeStorage.getItem('crownEquipped') !== 'false',
+        hasCandyBasket: safeStorage.getItem('hasCandyBasket') === 'true',
+        candyBasketEquipped: safeStorage.getItem('candyBasketEquipped') !== 'false',
+        hasClownMask: safeStorage.getItem('hasClownMask') === 'true',
+        clownMaskEquipped: safeStorage.getItem('clownMaskEquipped') !== 'false',
+        hasCupidArrow: safeStorage.getItem('hasCupidArrow') === 'true',
+        cupidArrowEquipped: safeStorage.getItem('cupidArrowEquipped') !== 'false',
+        hasNewYearTree: safeStorage.getItem('hasNewYearTree') === 'true',
+        newYearTreeEquipped: safeStorage.getItem('newYearTreeEquipped') !== 'false',
+        hasHammerItem: safeStorage.getItem('hasHammerItem') === 'true',
+        hammerItemEquipped: safeStorage.getItem('hammerItemEquipped') !== 'false',
+        hasLilyItem: safeStorage.getItem('hasLilyItem') === 'true',
+        lilyItemEquipped: safeStorage.getItem('lilyItemEquipped') !== 'false',
+        manualEventsDisabled: safeStorage.getItem('manualEventsDisabled') === 'true',
+        forcedEventKey: safeStorage.getItem('forcedEventKey') || '',
+        bmCycleId: parseInt(safeStorage.getItem('bmCycleId'), 10) || 1,
+        lastBlackMarket: parseInt(safeStorage.getItem('lastBlackMarket'), 10) || 0,
+        blackMarketEnd: parseInt(safeStorage.getItem('blackMarketEnd'), 10) || 0,
+        bmBoughtInCycle: safeJsonParse(safeStorage.getItem('bmBoughtInCycle'), []),
+        bmNotifiedOpenCycle: parseInt(safeStorage.getItem('bmNotifiedOpenCycle'), 10) || 0,
+        bmNotifiedCloseCycle: parseInt(safeStorage.getItem('bmNotifiedCloseCycle'), 10) || 0,
+        notifiedSeasons: safeJsonParse(safeStorage.getItem('notifiedSeasons'), []),
+        eventHistory: safeJsonParse(safeStorage.getItem('eventHistory'), []),
+        earnedBadges: safeJsonParse(safeStorage.getItem('earnedBadges'), []),
+        selectedProfileBadges: safeJsonParse(safeStorage.getItem('selectedProfileBadges'), [])
+      };
 
-    var hasCandyBasket = safeStorage.getItem('hasCandyBasket') === 'true';
-    var candyBasketEquipped = safeStorage.getItem('candyBasketEquipped') !== 'false';
+      if (hasLegacy) {
+        try {
+          var serialized = JSON.stringify(migrated);
+          safeStorage.setItem(UNIFIED_SAVE_KEY, serialized);
+          if (safeStorage.getItem(UNIFIED_SAVE_KEY) === serialized) {
+            for (var j = 0; j < LEGACY_SAVE_KEYS.length; j++) {
+              safeStorage.removeItem(LEGACY_SAVE_KEYS[j]);
+            }
+          }
+        } catch (e) {}
+      }
 
-    var hasClownMask = safeStorage.getItem('hasClownMask') === 'true';
-    var clownMaskEquipped = safeStorage.getItem('clownMaskEquipped') !== 'false';
+      return migrated;
+    }
 
-    var hasCupidArrow = safeStorage.getItem('hasCupidArrow') === 'true';
-    var cupidArrowEquipped = safeStorage.getItem('cupidArrowEquipped') !== 'false';
+    var loadedState = loadOrMigrateUnifiedState();
 
-    var hasNewYearTree = safeStorage.getItem('hasNewYearTree') === 'true';
-    var newYearTreeEquipped = safeStorage.getItem('newYearTreeEquipped') !== 'false';
+    var balance = Number(loadedState.balance) || 0;
+    var tapValue = Number(loadedState.tapValue) || 0.001;
+    var maxUpgrade = parseInt(loadedState.maxUpgrade, 10) || 0;
+    var totalTaps = Number(loadedState.totalTaps) || 0;
+    var casinoPlaysCount = parseInt(loadedState.casinoPlaysCount, 10) || 0;
+    var claimed = Array.isArray(loadedState.claimed) ? loadedState.claimed : [];
+    var unlockedAch = Array.isArray(loadedState.unlockedAch) ? loadedState.unlockedAch : [];
+    var hasAutoclicker = Boolean(loadedState.hasAutoclicker);
+    var autoValue = Number(loadedState.autoValue) || 0.0001;
+    var autoInterval = parseInt(loadedState.autoInterval, 10) || 50000;
+    var autoValueLevel = parseInt(loadedState.autoValueLevel, 10) || 0;
+    var autoSpeedLevel = parseInt(loadedState.autoSpeedLevel, 10) || 0;
+    var ownedSkins = Array.isArray(loadedState.ownedSkins) && loadedState.ownedSkins.length ? loadedState.ownedSkins : [0];
+    var equippedSkin = parseInt(loadedState.equippedSkin, 10) || 0;
 
-    var hasHammerItem = safeStorage.getItem('hasHammerItem') === 'true';
-    var hammerItemEquipped = safeStorage.getItem('hammerItemEquipped') !== 'false';
+    var streakDays = parseInt(loadedState.streakDays, 10) || 0;
+    var lastCalendarClaimDate = loadedState.lastCalendarClaimDate || '';
+    var lastCalendarReward = loadedState.lastCalendarReward !== undefined ? loadedState.lastCalendarReward : null;
 
-    var hasLilyItem = safeStorage.getItem('hasLilyItem') === 'true';
-    var lilyItemEquipped = safeStorage.getItem('lilyItemEquipped') !== 'false';
+    var hasMoaiAmulet = Boolean(loadedState.hasMoaiAmulet);
+    var moaiEquipped = loadedState.moaiEquipped !== false;
+    var lastMoaiSaveDate = loadedState.lastMoaiSaveDate || '';
+
+    var hasKingCrown = Boolean(loadedState.hasKingCrown);
+    var crownEquipped = loadedState.crownEquipped !== false;
+
+    var hasCandyBasket = Boolean(loadedState.hasCandyBasket);
+    var candyBasketEquipped = loadedState.candyBasketEquipped !== false;
+
+    var hasClownMask = Boolean(loadedState.hasClownMask);
+    var clownMaskEquipped = loadedState.clownMaskEquipped !== false;
+
+    var hasCupidArrow = Boolean(loadedState.hasCupidArrow);
+    var cupidArrowEquipped = loadedState.cupidArrowEquipped !== false;
+
+    var hasNewYearTree = Boolean(loadedState.hasNewYearTree);
+    var newYearTreeEquipped = loadedState.newYearTreeEquipped !== false;
+
+    var hasHammerItem = Boolean(loadedState.hasHammerItem);
+    var hammerItemEquipped = loadedState.hammerItemEquipped !== false;
+
+    var hasLilyItem = Boolean(loadedState.hasLilyItem);
+    var lilyItemEquipped = loadedState.lilyItemEquipped !== false;
 
     var activeEvents = { blackMarket: false, halloween: false, newYear: false, valentine: false, feb23: false, march8: false, april: false };
-    var manualEventsDisabled = safeStorage.getItem('manualEventsDisabled') === 'true';
-    var forcedEventKey = safeStorage.getItem('forcedEventKey') || '';
-    if (forcedEventKey === 'chess') { forcedEventKey = ''; safeStorage.setItem('forcedEventKey', ''); }
-    var bmCycleId = parseInt(safeStorage.getItem('bmCycleId'), 10) || 1;
-    var lastBlackMarket = parseInt(safeStorage.getItem('lastBlackMarket'), 10) || 0;
-    var blackMarketEnd = parseInt(safeStorage.getItem('blackMarketEnd'), 10) || 0;
-    var bmBoughtInCycle = safeJsonParse(safeStorage.getItem('bmBoughtInCycle'), []);
-    var bmNotifiedOpenCycle = parseInt(safeStorage.getItem('bmNotifiedOpenCycle'), 10) || 0;
-    var bmNotifiedCloseCycle = parseInt(safeStorage.getItem('bmNotifiedCloseCycle'), 10) || 0;
-    var notifiedSeasons = safeJsonParse(safeStorage.getItem('notifiedSeasons'), []);
-    var eventHistory = safeJsonParse(safeStorage.getItem('eventHistory'), []).filter(function(item) {
+    var manualEventsDisabled = Boolean(loadedState.manualEventsDisabled);
+    var forcedEventKey = loadedState.forcedEventKey || '';
+    if (forcedEventKey === 'chess') { forcedEventKey = ''; }
+    var bmCycleId = parseInt(loadedState.bmCycleId, 10) || 1;
+    var lastBlackMarket = parseInt(loadedState.lastBlackMarket, 10) || 0;
+    var blackMarketEnd = parseInt(loadedState.blackMarketEnd, 10) || 0;
+    var bmBoughtInCycle = Array.isArray(loadedState.bmBoughtInCycle) ? loadedState.bmBoughtInCycle : [];
+    var bmNotifiedOpenCycle = parseInt(loadedState.bmNotifiedOpenCycle, 10) || 0;
+    var bmNotifiedCloseCycle = parseInt(loadedState.bmNotifiedCloseCycle, 10) || 0;
+    var notifiedSeasons = Array.isArray(loadedState.notifiedSeasons) ? loadedState.notifiedSeasons : [];
+    var eventHistory = (Array.isArray(loadedState.eventHistory) ? loadedState.eventHistory : []).filter(function(item) {
       return item && String(item.id || '').indexOf('chess') === -1 && String(item.nameRu || '').indexOf('Шахмат') === -1;
     });
-    var earnedBadges = safeJsonParse(safeStorage.getItem('earnedBadges'), []);
-    var selectedProfileBadges = safeJsonParse(safeStorage.getItem('selectedProfileBadges'), []);
+    var earnedBadges = Array.isArray(loadedState.earnedBadges) ? loadedState.earnedBadges : [];
+    var selectedProfileBadges = Array.isArray(loadedState.selectedProfileBadges) ? loadedState.selectedProfileBadges : [];
 
     var bannerHideTimer = null;
     var currentBannerEventType = null;
@@ -2164,7 +2311,7 @@
     var autoTimer = null; var lastTapTime = 0;
     var userPhoto = ''; var userName = t.player; var lastNotifiedQuestCount = 0;
 
-    var lastGiftTime = parseInt(safeStorage.getItem('lastGiftTime'), 10) || 0;
+    var lastGiftTime = parseInt(loadedState.lastGiftTime, 10) || 0;
     var giftCooldown = 24 * 60 * 60 * 1000;
     var lastGiftRewardShown = null;
 
@@ -2175,7 +2322,23 @@
     var currentWheelRotation = 0;
 
     var rankMultipliers = [1.05, 1.1, 1.15, 1.2, 1.25, 1.3, 1.35, 1.4, 1.45, 1.5];
+    var rankThresholds = [0, 5000, 25000, 100000, 250000, 1000000, 5000000, 10000000, 25000000, 50000000];
     var currentMultiplier = 1.05;
+    var cachedRankIndex = 0;
+    var cachedTotalTapMultiplier = 1.05;
+    var cachedTapValue = 0.001;
+    var currentScreenName = 'main';
+    var dirtyScreens = {
+      profile: true,
+      calendar: true,
+      upgrades: true,
+      quests: true,
+      achievements: true,
+      rating: true,
+      shop: true,
+      inventory: true
+    };
+    var lastRenderedHud = { balanceText: '', tapPowerText: '', tapBoostText: '' };
 
     var balanceEl = getEl('balance'); var tapPowerEl = getEl('tapPower'); var tapBoostDisplay = getEl('tapBoostDisplay');
     var potatoBtn = getEl('potatoBtn'); var potatoDisplay = getEl('potatoDisplay'); var upgradesList = getEl('upgradesList');
@@ -2185,7 +2348,9 @@
     var totalTapsText = getEl('totalTapsText'); var progressFill = getEl('progressFill');
     var topBalanceBar = document.querySelector('.top-balance'); var casinoReel = getEl('casinoReel'); var spinBtn = getEl('spinBtn'); var profileRankEl = getEl('profileRank');
 
-    function initSnowflakes() {
+    var snowflakesInitialized = false;
+    function ensureSnowflakes() {
+      if (snowflakesInitialized) return;
       var layer = getEl('snowflakesLayer');
       if (!layer) return;
       var html = '';
@@ -2197,6 +2362,7 @@
         html += '<span class="flake" style="left:' + left + '%;animation-duration:' + dur + 's;animation-delay:' + delay + 's;font-size:' + size + 'px;">❄</span>';
       }
       layer.innerHTML = html;
+      snowflakesInitialized = true;
     }
 
     function getDateKeyByOffset(offsetDays) {
@@ -2367,18 +2533,35 @@
       updateCalendarUI();
     };
 
+    function computeRankIndex(tapsCount) {
+      for (var i = rankThresholds.length - 1; i >= 0; i--) {
+        if (tapsCount >= rankThresholds[i]) return i;
+      }
+      return 0;
+    }
+
     function getTotalTapMultiplier() {
       var mult = currentMultiplier
         + (hasKingCrown && crownEquipped ? 0.1 : 0)
         + (hasCandyBasket && candyBasketEquipped ? 0.5 : 0);
       return parseFloat(mult.toFixed(2));
     }
-    function getEffectiveTapValue() {
+
+    function recalcTapValue() {
+      cachedRankIndex = computeRankIndex(totalTaps);
+      currentMultiplier = rankMultipliers[cachedRankIndex] || 1.05;
+      cachedTotalTapMultiplier = getTotalTapMultiplier();
       var flatBonus = (hasCupidArrow && cupidArrowEquipped ? 500 : 0)
         + (hasNewYearTree && newYearTreeEquipped ? 350 : 0)
         + (hasLilyItem && lilyItemEquipped ? 250 : 0);
-      return (tapValue * getTotalTapMultiplier()) + flatBonus;
+      cachedTapValue = (tapValue * cachedTotalTapMultiplier) + flatBonus;
+      return cachedTapValue;
     }
+
+    function getEffectiveTapValue() {
+      return cachedTapValue;
+    }
+
     function getTotalAutoMultiplier() {
       var mult = 1 + (hasClownMask && clownMaskEquipped ? 0.15 : 0);
       return parseFloat(mult.toFixed(2));
@@ -2390,64 +2573,62 @@
     function getEffectiveAutoInterval() { return autoInterval; }
 
     function save() {
-      safeStorage.setItem('potatoBalance', balance.toFixed(3));
-      safeStorage.setItem('tapValue', tapValue.toFixed(3));
-      safeStorage.setItem('maxUpgrade', maxUpgrade);
-      safeStorage.setItem('totalTaps', totalTaps);
-      safeStorage.setItem('casinoPlaysCount', casinoPlaysCount);
-      safeStorage.setItem('claimed', JSON.stringify(claimed));
-      safeStorage.setItem('unlockedAch', JSON.stringify(unlockedAch));
-      safeStorage.setItem('hasAutoclicker', hasAutoclicker);
-      safeStorage.setItem('autoValue', autoValue.toFixed(4));
-      safeStorage.setItem('autoInterval', autoInterval);
-      safeStorage.setItem('autoValueLevel', autoValueLevel);
-      safeStorage.setItem('autoSpeedLevel', autoSpeedLevel);
-      safeStorage.setItem('ownedSkins', JSON.stringify(ownedSkins));
-      safeStorage.setItem('equippedSkin', equippedSkin);
-      safeStorage.setItem('lastGiftTime', lastGiftTime);
+      if (localSaveTimer) {
+        clearTimeout(localSaveTimer);
+        localSaveTimer = null;
+      }
+      var snapshot = {
+        balance: Number(balance.toFixed(3)),
+        tapValue: Number(tapValue.toFixed(3)),
+        maxUpgrade: maxUpgrade,
+        totalTaps: totalTaps,
+        casinoPlaysCount: casinoPlaysCount,
+        claimed: claimed,
+        unlockedAch: unlockedAch,
+        hasAutoclicker: hasAutoclicker,
+        autoValue: Number(autoValue.toFixed(4)),
+        autoInterval: autoInterval,
+        autoValueLevel: autoValueLevel,
+        autoSpeedLevel: autoSpeedLevel,
+        ownedSkins: ownedSkins,
+        equippedSkin: equippedSkin,
+        lastGiftTime: lastGiftTime,
+        streakDays: streakDays,
+        lastCalendarClaimDate: lastCalendarClaimDate,
+        lastCalendarReward: lastCalendarReward,
+        hasMoaiAmulet: hasMoaiAmulet,
+        moaiEquipped: moaiEquipped,
+        lastMoaiSaveDate: lastMoaiSaveDate,
+        hasKingCrown: hasKingCrown,
+        crownEquipped: crownEquipped,
+        hasCandyBasket: hasCandyBasket,
+        candyBasketEquipped: candyBasketEquipped,
+        hasClownMask: hasClownMask,
+        clownMaskEquipped: clownMaskEquipped,
+        hasCupidArrow: hasCupidArrow,
+        cupidArrowEquipped: cupidArrowEquipped,
+        hasNewYearTree: hasNewYearTree,
+        newYearTreeEquipped: newYearTreeEquipped,
+        hasHammerItem: hasHammerItem,
+        hammerItemEquipped: hammerItemEquipped,
+        hasLilyItem: hasLilyItem,
+        lilyItemEquipped: lilyItemEquipped,
+        manualEventsDisabled: manualEventsDisabled,
+        forcedEventKey: forcedEventKey,
+        bmCycleId: bmCycleId,
+        lastBlackMarket: lastBlackMarket,
+        blackMarketEnd: blackMarketEnd,
+        bmBoughtInCycle: bmBoughtInCycle,
+        bmNotifiedOpenCycle: bmNotifiedOpenCycle,
+        bmNotifiedCloseCycle: bmNotifiedCloseCycle,
+        notifiedSeasons: notifiedSeasons,
+        eventHistory: eventHistory,
+        earnedBadges: earnedBadges,
+        selectedProfileBadges: selectedProfileBadges
+      };
+      safeStorage.setItem(UNIFIED_SAVE_KEY, JSON.stringify(snapshot));
 
-      safeStorage.setItem('streakDays', streakDays);
-      safeStorage.setItem('lastCalendarClaimDate', lastCalendarClaimDate);
-      if (lastCalendarReward !== null) safeStorage.setItem('lastCalendarReward', lastCalendarReward);
-
-      safeStorage.setItem('hasMoaiAmulet', hasMoaiAmulet);
-      safeStorage.setItem('moaiEquipped', moaiEquipped);
-      safeStorage.setItem('lastMoaiSaveDate', lastMoaiSaveDate);
-
-      safeStorage.setItem('hasKingCrown', hasKingCrown);
-      safeStorage.setItem('crownEquipped', crownEquipped);
-
-      safeStorage.setItem('hasCandyBasket', hasCandyBasket);
-      safeStorage.setItem('candyBasketEquipped', candyBasketEquipped);
-
-      safeStorage.setItem('hasClownMask', hasClownMask);
-      safeStorage.setItem('clownMaskEquipped', clownMaskEquipped);
-
-      safeStorage.setItem('hasCupidArrow', hasCupidArrow);
-      safeStorage.setItem('cupidArrowEquipped', cupidArrowEquipped);
-
-      safeStorage.setItem('hasNewYearTree', hasNewYearTree);
-      safeStorage.setItem('newYearTreeEquipped', newYearTreeEquipped);
-
-      safeStorage.setItem('hasHammerItem', hasHammerItem);
-      safeStorage.setItem('hammerItemEquipped', hammerItemEquipped);
-
-      safeStorage.setItem('hasLilyItem', hasLilyItem);
-      safeStorage.setItem('lilyItemEquipped', lilyItemEquipped);
-
-      safeStorage.setItem('manualEventsDisabled', manualEventsDisabled);
-      safeStorage.setItem('forcedEventKey', forcedEventKey);
-      safeStorage.setItem('bmCycleId', bmCycleId);
-      safeStorage.setItem('lastBlackMarket', lastBlackMarket);
-      safeStorage.setItem('blackMarketEnd', blackMarketEnd);
-      safeStorage.setItem('bmBoughtInCycle', JSON.stringify(bmBoughtInCycle));
-      safeStorage.setItem('bmNotifiedOpenCycle', bmNotifiedOpenCycle);
-      safeStorage.setItem('bmNotifiedCloseCycle', bmNotifiedCloseCycle);
-      safeStorage.setItem('notifiedSeasons', JSON.stringify(notifiedSeasons));
-      safeStorage.setItem('eventHistory', JSON.stringify(eventHistory));
-      safeStorage.setItem('earnedBadges', JSON.stringify(earnedBadges));
-      safeStorage.setItem('selectedProfileBadges', JSON.stringify(selectedProfileBadges));
-            var sigRaw = balance.toFixed(3) + '|' + totalTaps + '|' + maxUpgrade + '|potato_guard_2026';
+      var sigRaw = balance.toFixed(3) + '|' + totalTaps + '|' + maxUpgrade + '|potato_guard_2026';
       var sigHash = 0;
       for (var i = 0; i < sigRaw.length; i++) {
         sigHash = ((sigHash << 5) - sigHash) + sigRaw.charCodeAt(i);
@@ -2465,12 +2646,16 @@
       }
       save();
     }
-    function scheduleSave() {
+    function scheduleSave(immediate) {
+      if (immediate) {
+        flushSave();
+        return;
+      }
       if (localSaveTimer) return;
       localSaveTimer = setTimeout(function() {
         localSaveTimer = null;
         save();
-      }, 150);
+      }, SAVE_DEBOUNCE_MS);
     }
 
     function addBadge(badgeKey) {
@@ -2755,7 +2940,7 @@
       if (!document.body) return;
       document.body.classList.remove('season-halloween', 'season-newyear', 'season-valentine', 'season-feb23', 'season-march8', 'season-april', 'season-blackmarket');
       if (activeEvents.halloween) document.body.classList.add('season-halloween');
-      else if (activeEvents.newYear) document.body.classList.add('season-newyear');
+      else if (activeEvents.newYear) { ensureSnowflakes(); document.body.classList.add('season-newyear'); }
       else if (activeEvents.valentine) document.body.classList.add('season-valentine');
       else if (activeEvents.feb23) document.body.classList.add('season-feb23');
       else if (activeEvents.march8) document.body.classList.add('season-march8');
@@ -2974,16 +3159,13 @@
     }
 
     function updateRank() {
-      var rankIndex = 0;
-      if (totalTaps >= 50000000) rankIndex = 9; else if (totalTaps >= 25000000) rankIndex = 8;
-      else if (totalTaps >= 10000000) rankIndex = 7; else if (totalTaps >= 5000000) rankIndex = 6;
-      else if (totalTaps >= 1000000) rankIndex = 5; else if (totalTaps >= 250000) rankIndex = 4;
-      else if (totalTaps >= 100000) rankIndex = 3; else if (totalTaps >= 25000) rankIndex = 2;
-      else if (totalTaps >= 5000) rankIndex = 1;
-
-      currentMultiplier = rankMultipliers[rankIndex];
-      if (profileRankEl) profileRankEl.innerText = t.title_rank + t.ranks[rankIndex] + " (x" + currentMultiplier + ")";
-      if (tapBoostDisplay) tapBoostDisplay.innerText = "(x" + getTotalTapMultiplier() + ")";
+      recalcTapValue();
+      if (profileRankEl) profileRankEl.innerText = t.title_rank + t.ranks[cachedRankIndex] + " (x" + currentMultiplier + ")";
+      var boostStr = "(x" + cachedTotalTapMultiplier + ")";
+      if (tapBoostDisplay && lastRenderedHud.tapBoostText !== boostStr) {
+        lastRenderedHud.tapBoostText = boostStr;
+        tapBoostDisplay.innerText = boostStr;
+      }
     }
 
     function updateBuffsInfo() {
@@ -3004,19 +3186,124 @@
       else bar.innerText = t.badges_label + shown.map(function(k) { return t.badge_names[k] || k; }).join(' • ');
     }
 
-    function updateUI() {
-      if (balanceEl) {
-        balanceEl.innerText = formatMainBalance(balance);
-        balanceEl.classList.toggle('negative', balance < 0);
-      }
-      updateRank();
-      updateCalendarUI();
-      if (tapPowerEl) tapPowerEl.innerText = formatMoney(getEffectiveTapValue());
+    function refreshProfileStatsDOM() {
       if (totalTapsText) totalTapsText.innerText = formatMoney(totalTaps, 0);
       var maxQuestNeed = 100000000000000;
       if (progressFill) progressFill.style.width = Math.min(100, (totalTaps / maxQuestNeed) * 100) + '%';
-      updateBuffsInfo(); updateProfileBadges();
-      checkAchievements(); checkQuestReady(); scheduleSave();
+      updateRank();
+      updateProfileBadges();
+      dirtyScreens.profile = false;
+    }
+
+    var TAP_ACH_THRESHOLDS = [100, 1000, 10000, 20000, 50000, 100000, 500000, 1000000, 1000000000, 10000000000];
+    var TAP_ACH_IDS = [0, 1, 2, 3, 4, 5, 6, 7, 22, 23];
+    var nextTapAchThreshold = 100;
+    var nextTapQuestThreshold = 1000;
+
+    function recomputeNextTapMilestones() {
+      var minAch = Infinity;
+      for (var i = 0; i < TAP_ACH_IDS.length; i++) {
+        if (unlockedAch.indexOf(TAP_ACH_IDS[i]) === -1 && TAP_ACH_THRESHOLDS[i] < minAch) {
+          minAch = TAP_ACH_THRESHOLDS[i];
+        }
+      }
+      nextTapAchThreshold = minAch;
+
+      var minQ = Infinity;
+      for (var j = 0; j < questsData.length; j++) {
+        var q = questsData[j];
+        if ((!q.type || q.type === 'taps') && claimed.indexOf(q.id) === -1 && q.need < minQ) {
+          minQ = q.need;
+        }
+      }
+      nextTapQuestThreshold = minQ;
+    }
+
+    function updateTapHUD() {
+      var nextRankIdx = cachedRankIndex + 1;
+      if (nextRankIdx < rankThresholds.length && totalTaps >= rankThresholds[nextRankIdx]) {
+        updateRank();
+        var newTapStr = formatMoney(cachedTapValue);
+        if (tapPowerEl && lastRenderedHud.tapPowerText !== newTapStr) {
+          lastRenderedHud.tapPowerText = newTapStr;
+          tapPowerEl.innerText = newTapStr;
+        }
+        dirtyScreens.profile = true;
+      }
+
+      var balStr = formatMainBalance(balance);
+      if (balanceEl && lastRenderedHud.balanceText !== balStr) {
+        lastRenderedHud.balanceText = balStr;
+        balanceEl.innerText = balStr;
+        balanceEl.classList.toggle('negative', balance < 0);
+      }
+
+      if (currentScreenName === 'profile') {
+        if (totalTapsText) totalTapsText.innerText = formatMoney(totalTaps, 0);
+        var maxQuestNeed = 100000000000000;
+        if (progressFill) progressFill.style.width = Math.min(100, (totalTaps / maxQuestNeed) * 100) + '%';
+      } else {
+        dirtyScreens.profile = true;
+      }
+
+      if (
+        totalTaps >= nextTapAchThreshold ||
+        (balance >= 100 && unlockedAch.indexOf(8) === -1) ||
+        (balance >= 1000000000 && unlockedAch.indexOf(32) === -1)
+      ) {
+        checkAchievements();
+        recomputeNextTapMilestones();
+        dirtyScreens.achievements = true;
+      }
+
+      if (totalTaps >= nextTapQuestThreshold) {
+        checkQuestReady();
+        recomputeNextTapMilestones();
+        dirtyScreens.quests = true;
+      }
+
+      scheduleSave(false);
+    }
+
+    function updateUI() {
+      var balStr = formatMainBalance(balance);
+      if (balanceEl && lastRenderedHud.balanceText !== balStr) {
+        lastRenderedHud.balanceText = balStr;
+        balanceEl.innerText = balStr;
+        balanceEl.classList.toggle('negative', balance < 0);
+      }
+      updateRank();
+      var tapStr = formatMoney(cachedTapValue);
+      if (tapPowerEl && lastRenderedHud.tapPowerText !== tapStr) {
+        lastRenderedHud.tapPowerText = tapStr;
+        tapPowerEl.innerText = tapStr;
+      }
+      if (currentScreenName === 'calendar') {
+        updateCalendarUI();
+      } else {
+        dirtyScreens.calendar = true;
+        updateCalendarVisibility();
+        var btnSubEl = getEl('calendarBtnSub');
+        if (btnSubEl) {
+          var todayKey = getTodayKey();
+          var claimedToday = (lastCalendarClaimDate === todayKey);
+          var activeDay = claimedToday ? Math.max(1, streakDays) : (streakDays + 1);
+          btnSubEl.innerText = t.calendar_day_sub.replace('{day}', activeDay);
+        }
+      }
+      if (currentScreenName === 'profile') {
+        if (totalTapsText) totalTapsText.innerText = formatMoney(totalTaps, 0);
+        var maxQuestNeed = 100000000000000;
+        if (progressFill) progressFill.style.width = Math.min(100, (totalTaps / maxQuestNeed) * 100) + '%';
+        updateProfileBadges();
+      } else {
+        dirtyScreens.profile = true;
+      }
+      updateBuffsInfo();
+      checkAchievements();
+      checkQuestReady();
+      recomputeNextTapMilestones();
+      scheduleSave(false);
     }
 
     function updateGiftUI() {
@@ -3737,6 +4024,41 @@
       return true;
     }
 
+    var POOL_SIZE = 28;
+    var floatingPool = [];
+    var poolCursor = 0;
+    var poolLayerEl = null;
+
+    function initFloatingPool() {
+      if (floatingPool.length > 0) return;
+      poolLayerEl = getEl('floating-pool-layer');
+      if (!poolLayerEl) return;
+      var frag = document.createDocumentFragment();
+      for (var i = 0; i < POOL_SIZE; i++) {
+        var el = document.createElement('div');
+        el.className = 'floating-tap-item';
+        frag.appendChild(el);
+        floatingPool.push(el);
+      }
+      poolLayerEl.appendChild(frag);
+    }
+
+    function spawnFloatingTap(clientX, clientY, amount) {
+      if (!floatingPool.length) initFloatingPool();
+      if (!floatingPool.length) return;
+      var el = floatingPool[poolCursor];
+      poolCursor = (poolCursor + 1) % POOL_SIZE;
+
+      el.textContent = '+' + formatMoney(amount);
+      el.style.setProperty('--x', clientX + 'px');
+      el.style.setProperty('--y', clientY + 'px');
+      el.classList.remove('is-animating');
+
+      requestAnimationFrame(function() {
+        el.classList.add('is-animating');
+      });
+    }
+
     function handleTap(e) {
       var now = Date.now();
       if (now - lastTapTime < 40) return;
@@ -3745,15 +4067,11 @@
 
       if (e && e.cancelable) e.preventDefault();
       playHaptic('light');
-      var effectiveTapValue = getEffectiveTapValue();
+      var effectiveTapValue = cachedTapValue;
       balance += effectiveTapValue;
       totalTaps += 1;
-      updateUI();
+      updateTapHUD();
 
-      if (!document.body) return;
-      var float = document.createElement('div');
-      float.className = 'float-text';
-      float.innerText = '+' + formatMoney(effectiveTapValue);
       var clientX = window.innerWidth / 2, clientY = window.innerHeight / 2;
       if (e && e.touches && e.touches[0]) {
         clientX = e.touches[0].clientX;
@@ -3762,15 +4080,11 @@
         clientX = e.clientX;
         clientY = e.clientY;
       }
-      float.style.left = clientX + 'px';
-      float.style.top = clientY + 'px';
-      document.body.appendChild(float);
-      setTimeout(function() { if (float.parentNode) float.parentNode.removeChild(float); }, 800);
+      spawnFloatingTap(clientX, clientY, effectiveTapValue);
     }
 
     if (potatoBtn) { potatoBtn.addEventListener('touchstart', handleTap, { passive: false }); potatoBtn.addEventListener('mousedown', handleTap); }
     initAntiCheatUI(potatoBtn);
-    if (acLocked) showAcModal();
 
     function renderShop() {
       if (!shopList) return; shopList.innerHTML = '';
@@ -4160,25 +4474,42 @@
         topBalanceBar.classList.toggle('no-back-offset', isMain || isUpgrades);
       }
 
-      if (screenName === 'upgrades') renderUpgrades();
-      if (screenName === 'quests') renderQuests();
-      if (screenName === 'rating') renderRating();
-      if (screenName === 'achievements') renderAchievements();
+      currentScreenName = screenName;
+
+      if (isProfile) {
+        refreshProfileStatsDOM();
+      }
+      if (screenName === 'upgrades') { renderUpgrades(); dirtyScreens.upgrades = false; }
+      if (screenName === 'quests') { renderQuests(); dirtyScreens.quests = false; }
+      if (screenName === 'rating') { renderRating(); dirtyScreens.rating = false; }
+      if (screenName === 'achievements') { renderAchievements(); dirtyScreens.achievements = false; }
       if (screenName === 'events-history') renderEventsHistory();
-      if (screenName === 'inventory') renderInventory();
+      if (screenName === 'inventory') { renderInventory(); dirtyScreens.inventory = false; }
       if (screenName === 'friends') openFriendsScreen();
-      if (screenName === 'calendar') updateCalendarUI();
+      if (screenName === 'calendar') { updateCalendarUI(); dirtyScreens.calendar = false; }
       if (screenName === 'shop') {
         var nextShopTab = currentShopTab;
         if (nextShopTab === 'blackmarket' && !activeEvents.blackMarket) nextShopTab = 'skins';
         if (nextShopTab === 'eventmarket' && !getActiveEventMarketKey()) nextShopTab = 'skins';
         switchShopTab(nextShopTab);
+        dirtyScreens.shop = false;
       }
       if (screenName === 'casino') renderCasinoMenu();
       if (screenName === 'casino-box') initCasino();
       if (screenName === 'settings') initRockets();
       if (isMain) updateUI();
     }
+
+    window.PotatoOpt = {
+      handleFastTap: function(x, y) {
+        handleTap({ clientX: x, clientY: y, isTrusted: true });
+      },
+      onScreenChanged: function(name) {
+        currentScreenName = name || 'main';
+      },
+      flushSaveNow: flushSave,
+      recalcTapValue: recalcTapValue
+    };
 
     var menuItemsList = document.querySelectorAll('.menu-item');
     for (var mIdx = 0; mIdx < menuItemsList.length; mIdx++) {
@@ -5063,7 +5394,10 @@
       }
     }
 
-    initSnowflakes(); loadUserProfile(); updatePotatoSkin(); applyTranslations(); updateUI(); updateAutoInfo();
+    initFloatingPool();
+    recalcTapValue();
+    recomputeNextTapMilestones();
+    loadUserProfile(); updatePotatoSkin(); applyTranslations(); updateUI(); updateAutoInfo();
     if (isOnlineFriendsMode()) {
       syncPlayerProfileWithServer(function() { loadOnlineFriendsData(); });
     }
@@ -5073,13 +5407,13 @@
     setInterval(function() {
       var shopGifts = getEl('shopContentGifts');
       if (shopGifts && shopGifts.style.display !== 'none') updateGiftUI();
-      var calScreen = getEl('screen-calendar');
-      if (calScreen && calScreen.classList.contains('active')) updateCalendarUI();
+      if (currentScreenName === 'calendar') updateCalendarUI();
     }, 1000);
 
     document.addEventListener('visibilitychange', function() {
-      if (document.hidden) flushSave();
+      if (document.visibilityState === 'hidden') flushSave();
     });
+    window.addEventListener('pagehide', flushSave);
     window.addEventListener('beforeunload', flushSave);
         </script>
     <div id="acVerifyModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.88); z-index:10100; align-items:center; justify-content:center; padding:20px;">
