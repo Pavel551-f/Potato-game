@@ -557,6 +557,30 @@
       animation: floatTapGpu 0.8s ease-out forwards;
     }
 
+    .floating-tap-item.crit-tap {
+      color: #fde047;
+      font-size: 16px;
+      text-shadow: 2px 2px 0 #7c2d12, 0 0 10px rgba(253, 224, 71, 0.9);
+    }
+
+    .booster-timer-badge {
+      display: inline-block;
+      margin-top: 3px;
+      padding: 3px 6px;
+      font-size: 7px;
+      border: 1px solid #a855f7;
+      background: rgba(15, 10, 30, 0.85);
+      color: #c4b5fd;
+    }
+    .booster-timer-badge.is-active {
+      border-color: #6ee7b7;
+      color: #6ee7b7;
+    }
+    .booster-timer-badge.is-cooldown {
+      border-color: #fbbf24;
+      color: #fde047;
+    }
+
     @keyframes floatTapGpu {
       0% {
         opacity: 1;
@@ -919,6 +943,7 @@
     <button class="btn-top-back" onclick="showScreen('main')">✖</button>
     <div class="shop-tabs">
       <button class="shop-tab-btn active" id="shopTabSkins" onclick="switchShopTab('skins')" data-i18n="shop_tab_skins">Скины</button>
+      <button class="shop-tab-btn" id="shopTabBoosters" onclick="switchShopTab('boosters')" data-i18n="shop_tab_boosters">⚡ Усилители</button>
       <button class="shop-tab-btn" id="shopTabGifts" onclick="switchShopTab('gifts')" data-i18n="shop_tab_gifts">Подарки</button>
       <button class="shop-tab-btn blackmarket-tab rgb-glow" id="tabBlackMarket" onclick="switchShopTab('blackmarket')" data-i18n="shop_tab_bm">🌑 Чёрный рынок</button>
       <button class="shop-tab-btn event-market-tab rgb-glow" id="tabEventMarket" onclick="switchShopTab('eventmarket')">🎃 Хеллоуин</button>
@@ -926,6 +951,13 @@
 
     <div id="shopContentSkins" style="display: block;">
       <div class="list-content" id="shopList" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;"></div>
+    </div>
+
+    <div id="shopContentBoosters" style="display: none;">
+      <div class="bm-header-box">
+        <span data-i18n="boosters_subtitle">Временные и мгновенные бустеры</span>
+      </div>
+      <div class="list-content" id="boostersList"></div>
     </div>
 
     <div id="shopContentGifts" style="display: none;">
@@ -1217,10 +1249,41 @@
           "Архитектор", "Сингулярность", "Бесконечный", "Запредельный", "Трансцендентный", "Всемогущий", "Изначальный", "Апофеоз", "Вечный", "Тап Богов",
           "Сверхновый", "Гипер-Бог", "Абсолют+", "Квантовый Бог", "Владыка Пустоты", "Космо-Творец", "Вечный Властелин", "Омега-Тап", "Бесконечный Бог", "Абсолютный Тап Богов",
           "Сверх-Творец", "Гипер-Архитектор", "Квант-Владыка", "Космо-Сингулярность", "Вечный-Творец", "Абсолют-Омега", "Сверх-Всемогущий", "Гипер-Апофеоз", "Космо-Бесконечность", "Верховный Тап",
-          "Галактический Плуг", "Квантовый Урожай", "Звёздный Клубень", "Чёрная Дыра Пюре", "Император Огорода", "Творец Крахмала", "Хроно-Картошка", "Абсолют Мультивселенной", "Омега-Клубень", "Сердце Картофельной Вселенной"
+          "Галактический Плуг", "Квантовый Урожай", "Звёздный Клубень", "Чёрная Дыра Пюре", "Император Огорода", "Творец Крахмала", "Хроно-Картошка", "Абсолют Мультивселенной", "Омега-Клубень", "Сердце Картофельной Вселенной",
+          "Гидравлический пресс", "Титановая лопата", "Плазменный культиватор", "Гравитационный молот"
         ],
+        auto_power_names: {
+          56: "Суперфосфатный концентрат",
+          57: "Автономный комбайн",
+          58: "Агро-реактор",
+          59: "Квантовая теплица"
+        },
         upg_desc: "Тап даёт", achievements_btn: "🏆 Достижения", inventory_main_btn: "инвентарь", inventory_title: "🎒 Инвентарь", events_history_btn: "🗓️ События и бейджи", ach_unlocked: "Получено", ach_locked: "Заблокировано",
-        shop_title: "🛒 Магазин", shop_btn: "Магазин", equip: "Надеть", equipped: "Надето", buy: "Купить", shop_tab_skins: "Скины", shop_tab_gifts: "Подарки", shop_tab_bm: "🌑 Чёрный рынок",
+        shop_title: "🛒 Магазин", shop_btn: "Магазин", equip: "Надеть", equipped: "Надето", buy: "Купить", shop_tab_skins: "Скины", shop_tab_boosters: "⚡ Усилители", boosters_subtitle: "Временные и мгновенные бустеры", shop_tab_gifts: "Подарки", shop_tab_bm: "🌑 Чёрный рынок",
+        boosters: {
+          energy_drink: {
+            name: "Энергетик фермера",
+            desc: "На 60 сек удваивает (×2) силу ручного тапа и автокликера. Перезарядка: 10 мин."
+          },
+          instant_fertilizer: {
+            name: "Удобрение мгновенного роста",
+            desc: "Мгновенно начисляет пассивный доход автокликера за 15 мин вперёд. Перезарядка: 60 мин."
+          },
+          luck_magnet: {
+            name: "Магнит удачи",
+            desc: "На 3 мин каждый 10-й ручной тап становится критическим (×5 монет). Перезарядка: 30 мин."
+          }
+        },
+        booster_buy_btn: "Купить ({price} ₽)",
+        booster_active_status: "⚡ Активен: {time}",
+        booster_cooldown_status: "⏳ Перезарядка: {time}",
+        booster_ready_status: "✅ Готов к покупке",
+        booster_need_auto: "Сначала купите автокликер во вкладке «Улучшения»!",
+        booster_fert_gain: "Сейчас начислит: +{gain} ₽",
+        booster_fert_alert: "🌱 Удобрение сработало! Начислено +{gain} ₽ (доход автокликера за 15 мин).",
+        booster_activated_alert: "⚡ Усилитель «{name}» активирован!",
+        buff_energy_hud: "⚡ Энергетик ×2: {time}",
+        buff_magnet_hud: "🧲 Магнит (крит ×5): {time}",
         bm_subtitle: "Редкие лоты тени", bm_left: "Осталось: {hours}ч {mins}м",
         bm_open_title: "🌑 ЧЁРНЫЙ РЫНОК ОТКРЫТ", bm_open_text: "Чёрный рынок открыт на {hours} часов! Заходи в Магазин, пока не поздно.",
         bm_closing_title: "⏳ ЧЁРНЫЙ РЫНОК ЗАКРЫВАЕТСЯ", bm_closing_text: "Чёрный рынок закроется менее чем через 6 часов!",
@@ -1375,12 +1438,48 @@
           { title: "Спасение от Муаи", desc: "Активировать защиту Амулета Муаи в казино", icon: "🛡️" },
           { title: "Повелитель колеса", desc: "Сорвать джекпот x50 (75 000 ₽) в «Поле картошки»", icon: "🎡" },
           { title: "Картофельный миллиардер", desc: "Накопить 1 000 000 000 ₽ на балансе", icon: "💸" },
-          { title: "Повелитель Вселенной", desc: "Купить 60-й уровень улучшения тапа", icon: "🌌" }
+          { title: "Повелитель Вселенной", desc: "Купить 60-й уровень улучшения тапа", icon: "🌌" },
+          { title: "Легенда клика", desc: "Сделать 250 000 тапов за всё время", icon: "⚡" },
+          { title: "Автопилот включён", desc: "Достичь дохода автокликера в 1 000 ₽/сек", icon: "🚀" },
+          { title: "Максимальная мощность", desc: "Достичь силы одного тапа в 500 ₽", icon: "💪" },
+          { title: "Сокрушитель земли", desc: "Достичь силы одного тапа в 5 000 ₽", icon: "🌋" },
+          { title: "Квантовый фермер", desc: "Купить «Квантовую теплицу» (59-й ур. авто)", icon: "🧬" },
+          { title: "Картофельный барон", desc: "Заработать 10 000 000 ₽ за всю историю аккаунта", icon: "🎩" },
+          { title: "Шопоголик", desc: "Совершить 100 покупок улучшений", icon: "🛍️" },
+          { title: "Гардероб на все случаи", desc: "Открыть 5 новых скинов", icon: "👗" },
+          { title: "Ночной фермер", desc: "Сделать 50 тапов ночью (с 00:00 до 05:00)", icon: "🌙" },
+          { title: "Гравитационный удар", desc: "Купить «Гравитационный молот» (64-й ур. тапа)", icon: "🪐" },
+          { title: "Мастер бустеров", desc: "Использовать усилители из магазина 10 раз", icon: "🧪" }
         ],
         quest_skins_title: "Коллекционер: купи {need} разных скинов",
         quest_casino_title: "Азартный картофель: сыграй в казино {need} раз",
         quest_calendar_title: "Пунктуальный фермер: забери {need} дней в календаре",
-        quest_friends_title: "Душа компании: добавь хотя бы {need} друга"
+        quest_friends_title: "Душа компании: добавь хотя бы {need} друга",
+        quest_custom_titles: {
+          37: "Утренняя разминка: сделай 250 тапов за одну сессию",
+          38: "Марафон пальцев: сделай 2 500 тапов суммарно",
+          39: "Неутомимый кликер: сделай 10 000 тапов суммарно",
+          40: "Снайпер кликов: сделай 100 тапов подряд без паузы > 1 сек",
+          41: "Ювелирная точность: сделай 300 тапов подряд без паузы > 1 сек",
+          42: "Пассивный доход: заработай 10 000 ₽ с помощью автокликера",
+          43: "Полная автоматизация: достигни дохода автокликера 500 ₽/сек",
+          44: "Начинающий инвестор: купи 10 любых улучшений",
+          45: "Оптовая закупка: купи 50 улучшений суммарно",
+          46: "Мастер автоматизации: прокачай силу автокликера до 15 уровня",
+          47: "Тяжёлая артиллерия: прокачай силу тапа до 10 уровня",
+          48: "Индустриализация: купи «Гидравлический пресс» и «Суперфосфатный концентрат»",
+          49: "Повелитель техники: купи «Автономный комбайн» (57 ур. силы авто)",
+          50: "Прорыв: достигни силы одного тапа в 250 ₽",
+          51: "Бодрящий глоток: используй «Энергетик фермера» 3 раза",
+          52: "Модный приговор: купи любой новый скин в магазине",
+          53: "Праздничное настроение: купи предмет из сезонного или чёрного рынка",
+          54: "Коллекционер скинов: собери 3 новых скина в коллекции",
+          55: "Транжира: потрать в магазинах и улучшениях 50 000 ₽",
+          56: "Магнат: потрать в магазинах и улучшениях 500 000 ₽",
+          57: "Большой куш: заработай 100 000 ₽ за одну игровую сессию",
+          58: "Накопитель: удерживай баланс выше 250 000 ₽ в течение 5 минут",
+          59: "Постоянный клиент: забери ежедневную награду 3 дня подряд"
+        }
       },
       en: {
         balance_label: "Balance", tap_label: "Tap", tab_tap: "Tap Upg.", tab_auto: "Auto Upg.",
@@ -1441,10 +1540,41 @@
           "Architect", "Singularity", "Infinite", "Transcendent", "Omnipotent", "Primordial", "Apotheosis", "Eternal", "God of Taps", "Supernova Tap",
           "Hyper-God", "Absolute+", "Quantum God", "Void Lord", "Cosmo-Creator", "Eternal Ruler", "Omega Tap", "Infinite God", "Supreme Tap", "Absolute God Tap",
           "Super-Creator", "Hyper-Architect", "Quantum-Lord", "Cosmo-Singularity", "Eternal-Creator", "Absolute-Omega", "Super-Omnipotent", "Hyper-Apotheosis", "Cosmo-Infinity", "Supreme Tap+",
-          "Galactic Plow", "Quantum Harvest", "Star Tuber", "Puree Black Hole", "Garden Emperor", "Starch Creator", "Chrono-Potato", "Multiverse Absolute", "Omega Tuber", "Heart of Potato Universe"
+          "Galactic Plow", "Quantum Harvest", "Star Tuber", "Puree Black Hole", "Garden Emperor", "Starch Creator", "Chrono-Potato", "Multiverse Absolute", "Omega Tuber", "Heart of Potato Universe",
+          "Hydraulic Press", "Titanium Shovel", "Plasma Cultivator", "Gravity Hammer"
         ],
+        auto_power_names: {
+          56: "Superphosphate Concentrate",
+          57: "Autonomous Harvester",
+          58: "Agro-Reactor",
+          59: "Quantum Greenhouse"
+        },
         upg_desc: "Tap gives", achievements_btn: "🏆 Achievements", inventory_main_btn: "inventory", inventory_title: "🎒 Inventory", events_history_btn: "🗓️ Events & Badges", ach_unlocked: "Received", ach_locked: "Locked",
-        shop_title: "🛒 Shop", shop_btn: "Shop", equip: "Equip", equipped: "Equipped", buy: "Buy", shop_tab_skins: "Skins", shop_tab_gifts: "Gifts", shop_tab_bm: "🌑 Black Market",
+        shop_title: "🛒 Shop", shop_btn: "Shop", equip: "Equip", equipped: "Equipped", buy: "Buy", shop_tab_skins: "Skins", shop_tab_boosters: "⚡ Boosters", boosters_subtitle: "Temporary & instant boosters", shop_tab_gifts: "Gifts", shop_tab_bm: "🌑 Black Market",
+        boosters: {
+          energy_drink: {
+            name: "Farmer's Energy Drink",
+            desc: "Doubles (×2) manual tap and autoclicker power for 60s. Cooldown: 10 min."
+          },
+          instant_fertilizer: {
+            name: "Instant Growth Fertilizer",
+            desc: "Instantly grants 15 minutes of autoclicker passive income. Cooldown: 60 min."
+          },
+          luck_magnet: {
+            name: "Luck Magnet",
+            desc: "For 3 min, every 10th manual tap becomes a critical hit (×5 coins). Cooldown: 30 min."
+          }
+        },
+        booster_buy_btn: "Buy ({price} ₽)",
+        booster_active_status: "⚡ Active: {time}",
+        booster_cooldown_status: "⏳ Cooldown: {time}",
+        booster_ready_status: "✅ Ready to buy",
+        booster_need_auto: "Buy the Autoclicker in the Upgrades tab first!",
+        booster_fert_gain: "Current payout: +{gain} ₽",
+        booster_fert_alert: "🌱 Fertilizer applied! You received +{gain} ₽ (15 min of autoclicker income).",
+        booster_activated_alert: "⚡ Booster "{name}" activated!",
+        buff_energy_hud: "⚡ Energy ×2: {time}",
+        buff_magnet_hud: "🧲 Magnet (crit ×5): {time}",
         bm_subtitle: "Rare shadow lots", bm_left: "Left: {hours}h {mins}m",
         bm_open_title: "🌑 BLACK MARKET OPEN", bm_open_text: "Black Market is open for {hours} hours! Visit the Shop before it closes.",
         bm_closing_title: "⏳ BLACK MARKET CLOSING", bm_closing_text: "Black Market closes in less than 6 hours!",
@@ -1599,12 +1729,48 @@
           { title: "Saved from Moai", desc: "Trigger Moai Amulet protection in the casino", icon: "🛡️" },
           { title: "Lord of the Wheel", desc: "Hit the x50 jackpot (75,000 ₽) in Potato Field", icon: "🎡" },
           { title: "Potato Billionaire", desc: "Accumulate 1,000,000,000 ₽ on your balance", icon: "💸" },
-          { title: "Lord of the Universe", desc: "Buy Tap Upgrade Level 60", icon: "🌌" }
+          { title: "Lord of the Universe", desc: "Buy Tap Upgrade Level 60", icon: "🌌" },
+          { title: "Click Legend", desc: "Make 250,000 total taps", icon: "⚡" },
+          { title: "Autopilot Engaged", desc: "Reach 1,000 ₽/sec autoclicker income", icon: "🚀" },
+          { title: "Maximum Power", desc: "Reach 500 ₽ power per tap", icon: "💪" },
+          { title: "Earth Shatterer", desc: "Reach 5,000 ₽ power per tap", icon: "🌋" },
+          { title: "Quantum Farmer", desc: "Buy Quantum Greenhouse (Auto Power Lv.59)", icon: "🧬" },
+          { title: "Potato Baron", desc: "Earn 10,000,000 ₽ all-time", icon: "🎩" },
+          { title: "Shopaholic", desc: "Buy 100 upgrades in total", icon: "🛍️" },
+          { title: "Wardrobe for Every Occasion", desc: "Unlock 5 new skins", icon: "👗" },
+          { title: "Night Farmer", desc: "Make 50 taps at night (00:00–05:00)", icon: "🌙" },
+          { title: "Gravity Strike", desc: "Buy Gravity Hammer (Tap Upgrade Lv.64)", icon: "🪐" },
+          { title: "Booster Master", desc: "Use shop boosters 10 times", icon: "🧪" }
         ],
         quest_skins_title: "Collector: buy {need} different skins",
         quest_casino_title: "Gambling Potato: play in the casino {need} times",
         quest_calendar_title: "Punctual Farmer: claim {need} days in the calendar",
-        quest_friends_title: "Life of the Party: add at least {need} friend"
+        quest_friends_title: "Life of the Party: add at least {need} friend",
+        quest_custom_titles: {
+          37: "Morning Warmup: make 250 taps in one session",
+          38: "Finger Marathon: make 2,500 total taps",
+          39: "Tireless Clicker: make 10,000 total taps",
+          40: "Click Sniper: make 100 taps in a row without >1s pause",
+          41: "Pinpoint Precision: make 300 taps in a row without >1s pause",
+          42: "Passive Income: earn 10,000 ₽ with the autoclicker",
+          43: "Full Automation: reach 500 ₽/sec autoclicker income",
+          44: "Junior Investor: buy 10 total upgrades",
+          45: "Bulk Purchase: buy 50 total upgrades",
+          46: "Automation Master: upgrade auto power to Lv.15",
+          47: "Heavy Artillery: upgrade tap power to Lv.10",
+          48: "Industrialization: buy Hydraulic Press and Superphosphate Concentrate",
+          49: "Machinery Lord: buy Autonomous Harvester (Auto Power Lv.57)",
+          50: "Breakthrough: reach 250 ₽ power per tap",
+          51: "Refreshing Sip: use Farmer's Energy Drink 3 times",
+          52: "Fashion Verdict: buy any new skin in the shop",
+          53: "Festive Mood: buy any seasonal or Black Market item",
+          54: "Skin Collector: collect 3 new skins",
+          55: "Big Spender: spend 50,000 ₽ in shops and upgrades",
+          56: "Tycoon: spend 500,000 ₽ in shops and upgrades",
+          57: "Big Score: earn 100,000 ₽ in a single session",
+          58: "Hoarder: hold balance over 250,000 ₽ for 5 minutes",
+          59: "Regular Customer: claim daily calendar reward 3 days in a row"
+        }
       }
     };
 
@@ -1762,7 +1928,40 @@
       { notes: [622.25, 783.99, 1244.51, 932.33, 1567.98, 1864.66], wave: 'square', stepMs: 58, dur: 0.2 },
       { notes: [466.16, 698.46, 932.33, 1396.91, 1760.00, 1174.66], wave: 'sawtooth', stepMs: 64, dur: 0.26 },
       { notes: [739.99, 1108.73, 1479.98, 1864.66, 2217.46, 1661.22], wave: 'sine', stepMs: 60, dur: 0.28 },
-      { notes: [523.25, 783.99, 1174.66, 1567.98, 2093.00, 2349.32, 2637.02], wave: 'triangle', stepMs: 56, dur: 0.3 }
+      { notes: [523.25, 783.99, 1174.66, 1567.98, 2093.00, 2349.32, 2637.02], wave: 'triangle', stepMs: 56, dur: 0.3 },
+      { notes: [440.00, 554.37, 659.25, 880.00], wave: 'triangle', stepMs: 72, dur: 0.17 },
+      { notes: [493.88, 622.25, 739.99, 987.77], wave: 'sine', stepMs: 70, dur: 0.18 },
+      { notes: [523.25, 659.25, 880.00, 1046.50], wave: 'square', stepMs: 68, dur: 0.15 },
+      { notes: [587.33, 698.46, 880.00, 1174.66], wave: 'triangle', stepMs: 66, dur: 0.18 },
+      { notes: [659.25, 783.99, 1046.50, 1318.51], wave: 'sine', stepMs: 64, dur: 0.19 },
+      { notes: [392.00, 523.25, 659.25, 783.99, 1046.50], wave: 'triangle', stepMs: 62, dur: 0.2 },
+      { notes: [440.00, 587.33, 739.99, 987.77, 1174.66], wave: 'sine', stepMs: 60, dur: 0.2 },
+      { notes: [493.88, 659.25, 830.61, 1108.73, 1318.51], wave: 'sawtooth', stepMs: 65, dur: 0.17 },
+      { notes: [523.25, 739.99, 987.77, 1318.51, 1567.98], wave: 'triangle', stepMs: 60, dur: 0.21 },
+      { notes: [554.37, 739.99, 932.33, 1244.51, 1479.98], wave: 'sine', stepMs: 62, dur: 0.21 },
+      { notes: [587.33, 783.99, 987.77, 1318.51, 1567.98], wave: 'square', stepMs: 58, dur: 0.16 },
+      { notes: [622.25, 830.61, 1046.50, 1396.91, 1661.22], wave: 'triangle', stepMs: 60, dur: 0.22 },
+      { notes: [659.25, 880.00, 1174.66, 1479.98, 1760.00], wave: 'sine', stepMs: 58, dur: 0.22 },
+      { notes: [698.46, 932.33, 1174.66, 1567.98, 1864.66], wave: 'triangle', stepMs: 58, dur: 0.22 },
+      { notes: [739.99, 987.77, 1244.51, 1661.22, 1975.53], wave: 'sawtooth', stepMs: 60, dur: 0.2 },
+      { notes: [783.99, 1046.50, 1318.51, 1760.00, 2093.00], wave: 'sine', stepMs: 56, dur: 0.24 },
+      { notes: [440.00, 659.25, 987.77, 1318.51, 1760.00, 2217.46], wave: 'triangle', stepMs: 55, dur: 0.24 },
+      { notes: [493.88, 739.99, 1108.73, 1479.98, 1975.53, 2489.02], wave: 'sine', stepMs: 54, dur: 0.25 },
+      { notes: [523.25, 783.99, 1174.66, 1567.98, 1975.53, 2349.32], wave: 'square', stepMs: 54, dur: 0.18 },
+      { notes: [587.33, 880.00, 1318.51, 1760.00, 2217.46, 2637.02], wave: 'triangle', stepMs: 52, dur: 0.26 },
+      { notes: [659.25, 987.77, 1479.98, 1975.53, 2489.02, 2959.96], wave: 'sine', stepMs: 52, dur: 0.26 },
+      { notes: [392.00, 587.33, 880.00, 1318.51, 1760.00, 2349.32], wave: 'sawtooth', stepMs: 55, dur: 0.24 },
+      { notes: [523.25, 659.25, 783.99, 1046.50, 1318.51, 1567.98, 2093.00, 2637.02], wave: 'triangle', stepMs: 50, dur: 0.32 },
+      { notes: [440.00, 523.25, 659.25, 783.99, 987.77, 1174.66], wave: 'sine', stepMs: 58, dur: 0.22 },
+      { notes: [493.88, 587.33, 739.99, 880.00, 1108.73, 1318.51], wave: 'triangle', stepMs: 56, dur: 0.23 },
+      { notes: [554.37, 659.25, 830.61, 987.77, 1244.51, 1479.98], wave: 'sine', stepMs: 55, dur: 0.24 },
+      { notes: [622.25, 739.99, 932.33, 1108.73, 1396.91, 1661.22], wave: 'square', stepMs: 54, dur: 0.19 },
+      { notes: [698.46, 830.61, 1046.50, 1244.51, 1567.98, 1864.66], wave: 'triangle', stepMs: 52, dur: 0.25 },
+      { notes: [392.00, 493.88, 587.33, 783.99, 987.77, 1174.66, 1567.98], wave: 'sine', stepMs: 52, dur: 0.26 },
+      { notes: [440.00, 554.37, 659.25, 880.00, 1108.73, 1318.51, 1760.00], wave: 'triangle', stepMs: 50, dur: 0.28 },
+      { notes: [493.88, 622.25, 739.99, 987.77, 1244.51, 1479.98, 1975.53], wave: 'sawtooth', stepMs: 50, dur: 0.26 },
+      { notes: [523.25, 659.25, 783.99, 1046.50, 1318.51, 1567.98, 2093.00], wave: 'sine', stepMs: 48, dur: 0.3 },
+      { notes: [587.33, 739.99, 880.00, 1174.66, 1479.98, 1760.00, 2349.32, 2959.96], wave: 'triangle', stepMs: 46, dur: 0.36 }
     ];
 
     function playQuestUniqueSound(questId) {
@@ -2026,7 +2225,11 @@
       { nameIdx: 56, desc: 11000.0, cost: 13500000, value: 11000.0 },
       { nameIdx: 57, desc: 13500.0, cost: 16500000, value: 13500.0 },
       { nameIdx: 58, desc: 16500.0, cost: 20000000, value: 16500.0 },
-      { nameIdx: 59, desc: 20000.0, cost: 25000000, value: 20000.0 }
+      { nameIdx: 59, desc: 20000.0, cost: 25000000, value: 20000.0 },
+      { nameIdx: 60, desc: 25000.0, cost: 32000000, value: 25000.0 },
+      { nameIdx: 61, desc: 31000.0, cost: 42000000, value: 31000.0 },
+      { nameIdx: 62, desc: 38000.0, cost: 55000000, value: 38000.0 },
+      { nameIdx: 63, desc: 47000.0, cost: 72000000, value: 47000.0 }
     ];
 
     var autoBuyCost = 250;
@@ -2043,7 +2246,17 @@
       { level: 36, cost: 480000, value: 420.0 }, { level: 37, cost: 550000, value: 500.0 }, { level: 38, cost: 630000, value: 600.0 }, { level: 39, cost: 720000, value: 720.0 }, { level: 40, cost: 820000, value: 850.0 },
       { level: 41, cost: 940000, value: 1000.0 }, { level: 42, cost: 1080000, value: 1200.0 }, { level: 43, cost: 1250000, value: 1450.0 }, { level: 44, cost: 1450000, value: 1750.0 }, { level: 45, cost: 1700000, value: 2100.0 },
       { level: 46, cost: 2000000, value: 2500.0 }, { level: 47, cost: 2500000, value: 3000.0 }, { level: 48, cost: 3100000, value: 3600.0 }, { level: 49, cost: 3900000, value: 4400.0 }, { level: 50, cost: 4900000, value: 5300.0 },
-      { level: 51, cost: 6200000, value: 6400.0 }, { level: 52, cost: 7800000, value: 7600.0 }, { level: 53, cost: 9800000, value: 9000.0 }, { level: 54, cost: 12200000, value: 10500.0 }, { level: 55, cost: 15000000, value: 12000.0 }
+      { level: 51, cost: 6200000, value: 6400.0 }, { level: 52, cost: 7800000, value: 7600.0 }, { level: 53, cost: 9800000, value: 9000.0 }, { level: 54, cost: 12200000, value: 10500.0 }, { level: 55, cost: 15000000, value: 12000.0 },
+      { level: 56, cost: 19000000, value: 14500.0 },
+      { level: 57, cost: 24500000, value: 17500.0 },
+      { level: 58, cost: 32000000, value: 21500.0 },
+      { level: 59, cost: 42000000, value: 26500.0 }
+    ];
+
+    var boostersData = [
+      { id: 'energy_drink', icon: '⚡', price: 5000, durationMs: 60 * 1000, cooldownMs: 10 * 60 * 1000 },
+      { id: 'instant_fertilizer', icon: '🌱', price: 15000, durationMs: 0, cooldownMs: 60 * 60 * 1000 },
+      { id: 'luck_magnet', icon: '🧲', price: 25000, durationMs: 3 * 60 * 1000, cooldownMs: 30 * 60 * 1000 }
     ];
 
     var autoSpeedData = [
@@ -2089,7 +2302,30 @@
       { id: 33, type: 'skins', need: 4, reward: 150000 },
       { id: 34, type: 'casino', need: 15, reward: 25000 },
       { id: 35, type: 'calendar', need: 7, reward: 50000 },
-      { id: 36, type: 'friends', need: 1, reward: 10000 }
+      { id: 36, type: 'friends', need: 1, reward: 10000 },
+      { id: 37, type: 'session_taps', need: 250, reward: 500 },
+      { id: 38, type: 'taps', need: 2500, reward: 3500 },
+      { id: 39, type: 'taps', need: 10000, reward: 15000 },
+      { id: 40, type: 'combo', need: 100, reward: 2000 },
+      { id: 41, type: 'combo', need: 300, reward: 10000 },
+      { id: 42, type: 'auto_earned', need: 10000, reward: 2500 },
+      { id: 43, type: 'auto_dps', need: 500, reward: 25000 },
+      { id: 44, type: 'upgrades_total', need: 10, reward: 4000 },
+      { id: 45, type: 'upgrades_total', need: 50, reward: 25000 },
+      { id: 46, type: 'auto_power_lvl', need: 15, reward: 20000 },
+      { id: 47, type: 'tap_lvl', need: 10, reward: 15000 },
+      { id: 48, type: 'new_tech_pair', need: 2, reward: 12000 },
+      { id: 49, type: 'auto_power_lvl', need: 57, reward: 60000 },
+      { id: 50, type: 'tap_power_val', need: 250, reward: 40000 },
+      { id: 51, type: 'energy_uses', need: 3, reward: 8000 },
+      { id: 52, type: 'skins', need: 2, reward: 3000 },
+      { id: 53, type: 'event_buy', need: 1, reward: 15000 },
+      { id: 54, type: 'skins', need: 4, reward: 15000 },
+      { id: 55, type: 'shop_spend', need: 50000, reward: 10000 },
+      { id: 56, type: 'shop_spend', need: 500000, reward: 75000 },
+      { id: 57, type: 'session_earned', need: 100000, reward: 20000 },
+      { id: 58, type: 'hold_balance_sec', need: 300, reward: 30000 },
+      { id: 59, type: 'calendar', need: 3, reward: 7500 }
     ];
 
     var skinsData = [
@@ -2270,7 +2506,21 @@
         notifiedSeasons: [],
         eventHistory: [],
         earnedBadges: [],
-        selectedProfileBadges: []
+        selectedProfileBadges: [],
+        energyDrinkActiveUntil: 0,
+        energyDrinkCooldownUntil: 0,
+        fertilizerCooldownUntil: 0,
+        luckMagnetActiveUntil: 0,
+        luckMagnetCooldownUntil: 0,
+        energyDrinkUses: 0,
+        boostersUsedTotal: 0,
+        autoEarnedTotal: 0,
+        totalEarnedAllTime: 0,
+        shopSpendTotal: 0,
+        eventMarketBoughtCount: 0,
+        maxComboStreak: 0,
+        balanceHold250kMs: 0,
+        nightTapsCount: 0
       };
     }
 
@@ -2446,6 +2696,29 @@
     });
     var earnedBadges = Array.isArray(loadedState.earnedBadges) ? loadedState.earnedBadges : [];
     var selectedProfileBadges = Array.isArray(loadedState.selectedProfileBadges) ? loadedState.selectedProfileBadges : [];
+
+    var energyDrinkActiveUntil = parseInt(loadedState.energyDrinkActiveUntil, 10) || 0;
+    var energyDrinkCooldownUntil = parseInt(loadedState.energyDrinkCooldownUntil, 10) || 0;
+    var fertilizerCooldownUntil = parseInt(loadedState.fertilizerCooldownUntil, 10) || 0;
+    var luckMagnetActiveUntil = parseInt(loadedState.luckMagnetActiveUntil, 10) || 0;
+    var luckMagnetCooldownUntil = parseInt(loadedState.luckMagnetCooldownUntil, 10) || 0;
+
+    var energyDrinkUses = parseInt(loadedState.energyDrinkUses, 10) || 0;
+    var boostersUsedTotal = parseInt(loadedState.boostersUsedTotal, 10) || 0;
+    var autoEarnedTotal = Number(loadedState.autoEarnedTotal) || 0;
+    var totalEarnedAllTime = Number(loadedState.totalEarnedAllTime) || Math.max(balance, 0);
+    var shopSpendTotal = Number(loadedState.shopSpendTotal) || 0;
+    var eventMarketBoughtCount = parseInt(loadedState.eventMarketBoughtCount, 10) || 0;
+    var maxComboStreak = parseInt(loadedState.maxComboStreak, 10) || 0;
+    var balanceHold250kMs = Number(loadedState.balanceHold250kMs) || 0;
+    var nightTapsCount = parseInt(loadedState.nightTapsCount, 10) || 0;
+
+    var sessionTaps = 0;
+    var sessionEarned = 0;
+    var comboStreak = 0;
+    var lastManualTapComboAt = 0;
+    var prevEnergyActive = false;
+    var prevMagnetActive = false;
 
     var bannerHideTimer = null;
     var currentBannerEventType = null;
@@ -2666,6 +2939,8 @@
       var slot = getSlotForDay(streakDays);
       var reward = slot.amount;
       balance += reward;
+      totalEarnedAllTime += reward;
+      sessionEarned += reward;
       lastCalendarClaimDate = todayKey;
       lastCalendarReward = reward.toFixed(3);
 
@@ -2683,10 +2958,19 @@
       return 0;
     }
 
+    function isEnergyDrinkActive() {
+      return Date.now() < energyDrinkActiveUntil;
+    }
+
+    function isLuckMagnetActive() {
+      return Date.now() < luckMagnetActiveUntil;
+    }
+
     function getTotalTapMultiplier() {
       var mult = currentMultiplier
         + (hasKingCrown && crownEquipped ? 0.1 : 0)
         + (hasCandyBasket && candyBasketEquipped ? 0.5 : 0);
+      if (isEnergyDrinkActive()) mult *= 2;
       return parseFloat(mult.toFixed(2));
     }
 
@@ -2697,6 +2981,7 @@
       var flatBonus = (hasCupidArrow && cupidArrowEquipped ? 500 : 0)
         + (hasNewYearTree && newYearTreeEquipped ? 350 : 0)
         + (hasLilyItem && lilyItemEquipped ? 250 : 0);
+      if (isEnergyDrinkActive()) flatBonus *= 2;
       cachedTapValue = (tapValue * cachedTotalTapMultiplier) + flatBonus;
       return cachedTapValue;
     }
@@ -2707,13 +2992,23 @@
 
     function getTotalAutoMultiplier() {
       var mult = 1 + (hasClownMask && clownMaskEquipped ? 0.15 : 0);
+      if (isEnergyDrinkActive()) mult *= 2;
       return parseFloat(mult.toFixed(2));
     }
     function getEffectiveAutoValue() {
       var flatAutoBonus = (hasHammerItem && hammerItemEquipped ? 250 : 0);
+      if (isEnergyDrinkActive()) flatAutoBonus *= 2;
       return (autoValue * getTotalAutoMultiplier()) + flatAutoBonus;
     }
     function getEffectiveAutoInterval() { return autoInterval; }
+    function getAutoIncomePerSec() {
+      if (!hasAutoclicker) return 0;
+      var sec = Math.max(0.1, getEffectiveAutoInterval() / 1000);
+      return getEffectiveAutoValue() / sec;
+    }
+    function getTotalUpgradesBought() {
+      return maxUpgrade + (hasAutoclicker ? 1 : 0) + autoValueLevel + autoSpeedLevel;
+    }
 
     function save() {
       if (localSaveTimer) {
@@ -2767,7 +3062,21 @@
         notifiedSeasons: notifiedSeasons,
         eventHistory: eventHistory,
         earnedBadges: earnedBadges,
-        selectedProfileBadges: selectedProfileBadges
+        selectedProfileBadges: selectedProfileBadges,
+        energyDrinkActiveUntil: energyDrinkActiveUntil,
+        energyDrinkCooldownUntil: energyDrinkCooldownUntil,
+        fertilizerCooldownUntil: fertilizerCooldownUntil,
+        luckMagnetActiveUntil: luckMagnetActiveUntil,
+        luckMagnetCooldownUntil: luckMagnetCooldownUntil,
+        energyDrinkUses: energyDrinkUses,
+        boostersUsedTotal: boostersUsedTotal,
+        autoEarnedTotal: Number(autoEarnedTotal.toFixed(4)),
+        totalEarnedAllTime: Number(totalEarnedAllTime.toFixed(3)),
+        shopSpendTotal: Number(shopSpendTotal.toFixed(3)),
+        eventMarketBoughtCount: eventMarketBoughtCount,
+        maxComboStreak: maxComboStreak,
+        balanceHold250kMs: Math.floor(balanceHold250kMs),
+        nightTapsCount: nightTapsCount
       };
       var sig = computePotatoGuardSig(snapshot);
       snapshot.potatoGuardSig = sig;
@@ -3246,7 +3555,7 @@
         var key = elements[i].getAttribute('data-i18n');
         if (t[key]) elements[i].innerText = t[key];
       }
-      updateShopEventUI(); updateSettingsUI(); renderShop(); renderBlackMarket(); renderEventMarket();
+      updateShopEventUI(); updateSettingsUI(); renderShop(); renderBoosters(); renderBlackMarket(); renderEventMarket();
       renderInventory(); updateGiftUI(); updateCalendarUI(); updateAutoInfo();
       updateBuffsInfo(); updateRank(); updateProfileBadges();
       updateMyIdDisplays(); renderFriendsScreen();
@@ -3311,11 +3620,29 @@
       }
     }
 
+    function formatCountdownMMSS(ms) {
+      var totalSec = Math.max(0, Math.ceil(ms / 1000));
+      var mins = Math.floor(totalSec / 60);
+      var secs = totalSec % 60;
+      return ('0' + mins).slice(-2) + ':' + ('0' + secs).slice(-2);
+    }
+
     function updateBuffsInfo() {
       if (!activeBuffsInfo) return;
+      var now = Date.now();
+      var lines = [];
+      if (now < energyDrinkActiveUntil) {
+        lines.push(t.buff_energy_hud.replace('{time}', formatCountdownMMSS(energyDrinkActiveUntil - now)));
+      }
+      if (now < luckMagnetActiveUntil) {
+        lines.push(t.buff_magnet_hud.replace('{time}', formatCountdownMMSS(luckMagnetActiveUntil - now)));
+      }
       if (hasMoaiAmulet && moaiEquipped) {
+        lines.push("🗿 " + (lastMoaiSaveDate === getTodayKey() ? t.amulet_used_today : t.amulet_ready_today));
+      }
+      if (lines.length > 0) {
         activeBuffsInfo.style.display = 'block';
-        activeBuffsInfo.innerText = "🗿 " + (lastMoaiSaveDate === getTodayKey() ? t.amulet_used_today : t.amulet_ready_today);
+        activeBuffsInfo.innerText = lines.join(' • ');
       } else {
         activeBuffsInfo.style.display = 'none';
       }
@@ -3496,7 +3823,7 @@
       else { reward = Math.random() * (1 - 0.001) + 0.001; }
 
       reward = parseFloat(reward.toFixed(3));
-      balance += reward; lastGiftTime = Date.now();
+      balance += reward; totalEarnedAllTime += reward; sessionEarned += reward; lastGiftTime = Date.now();
       lastGiftRewardShown = { amount: reward, isJackpot: isJackpot };
       save(); updateUI();
 
@@ -3528,11 +3855,13 @@
       for (var i = 0; i < tabs.length; i++) tabs[i].classList.remove('active');
 
       var skinsContent = getEl('shopContentSkins');
+      var boostersContent = getEl('shopContentBoosters');
       var giftsContent = getEl('shopContentGifts');
       var bmContent = getEl('shopContentBlackMarket');
       var evContent = getEl('shopContentEventMarket');
       if (!skinsContent || !giftsContent || !bmContent) return;
       skinsContent.style.display = 'none';
+      if (boostersContent) boostersContent.style.display = 'none';
       giftsContent.style.display = 'none';
       bmContent.style.display = 'none';
       if (evContent) evContent.style.display = 'none';
@@ -3540,6 +3869,10 @@
       if (tab === 'skins') {
         var tSkins = getEl('shopTabSkins'); if (tSkins) tSkins.classList.add('active');
         skinsContent.style.display = 'block'; renderShop();
+      } else if (tab === 'boosters') {
+        var tBoost = getEl('shopTabBoosters'); if (tBoost) tBoost.classList.add('active');
+        if (boostersContent) boostersContent.style.display = 'block';
+        renderBoosters();
       } else if (tab === 'gifts') {
         var tGifts = getEl('shopTabGifts'); if (tGifts) tGifts.classList.add('active');
         giftsContent.style.display = 'block'; updateGiftUI();
@@ -3552,6 +3885,173 @@
         updateShopEventUI(); renderEventMarket();
       }
     };
+
+    function getBoosterStateInfo(boosterId) {
+      var now = Date.now();
+      if (boosterId === 'energy_drink') {
+        if (now < energyDrinkActiveUntil) return { state: 'active', remainingMs: energyDrinkActiveUntil - now };
+        if (now < energyDrinkCooldownUntil) return { state: 'cooldown', remainingMs: energyDrinkCooldownUntil - now };
+        return { state: 'ready', remainingMs: 0 };
+      }
+      if (boosterId === 'instant_fertilizer') {
+        if (now < fertilizerCooldownUntil) return { state: 'cooldown', remainingMs: fertilizerCooldownUntil - now };
+        return { state: 'ready', remainingMs: 0 };
+      }
+      if (boosterId === 'luck_magnet') {
+        if (now < luckMagnetActiveUntil) return { state: 'active', remainingMs: luckMagnetActiveUntil - now };
+        if (now < luckMagnetCooldownUntil) return { state: 'cooldown', remainingMs: luckMagnetCooldownUntil - now };
+        return { state: 'ready', remainingMs: 0 };
+      }
+      return { state: 'ready', remainingMs: 0 };
+    }
+
+    function getFertilizerInstantGain() {
+      if (!hasAutoclicker) return 0;
+      var ticksIn15Min = 900000 / Math.max(100, getEffectiveAutoInterval());
+      return parseFloat((getEffectiveAutoValue() * ticksIn15Min).toFixed(3));
+    }
+
+    window.buyBooster = function(boosterId) {
+      var b = boostersData.find(function(item) { return item.id === boosterId; });
+      if (!b) return;
+      var st = getBoosterStateInfo(boosterId);
+      if (st.state !== 'ready') return;
+
+      if (boosterId === 'instant_fertilizer' && !hasAutoclicker) {
+        playHaptic('error');
+        showGameAlert(t.booster_need_auto, { type: 'error', icon: '⚙️' });
+        return;
+      }
+
+      if (balance < b.price) {
+        playHaptic('error');
+        showGameAlert(t.not_enough_money, { type: 'error', icon: '💸' });
+        return;
+      }
+
+      var now = Date.now();
+      balance -= b.price;
+      shopSpendTotal += b.price;
+      boostersUsedTotal += 1;
+
+      var loc = (t.boosters && t.boosters[boosterId]) || { name: boosterId };
+
+      if (boosterId === 'energy_drink') {
+        energyDrinkActiveUntil = now + b.durationMs;
+        energyDrinkCooldownUntil = now + b.durationMs + b.cooldownMs;
+        energyDrinkUses += 1;
+        prevEnergyActive = true;
+        recalcTapValue();
+        updateAutoInfo();
+        playSound('upgrade');
+        playHaptic('success');
+        showGameAlert(t.booster_activated_alert.replace('{name}', loc.name), { type: 'success', icon: '⚡' });
+      } else if (boosterId === 'instant_fertilizer') {
+        var gain = getFertilizerInstantGain();
+        balance += gain;
+        autoEarnedTotal += gain;
+        totalEarnedAllTime += gain;
+        sessionEarned += gain;
+        fertilizerCooldownUntil = now + b.cooldownMs;
+        playSound('quest_claim_10');
+        playHaptic('heavy');
+        showGameAlert(t.booster_fert_alert.replace('{gain}', formatMoney(gain, gain < 10 ? 3 : 0)), { type: 'success', icon: '🌱' });
+      } else if (boosterId === 'luck_magnet') {
+        luckMagnetActiveUntil = now + b.durationMs;
+        luckMagnetCooldownUntil = now + b.durationMs + b.cooldownMs;
+        prevMagnetActive = true;
+        playSound('upgrade');
+        playHaptic('success');
+        showGameAlert(t.booster_activated_alert.replace('{name}', loc.name), { type: 'success', icon: '🧲' });
+      }
+
+      updateUI();
+      renderBoosters();
+    };
+
+    function updateBoosterTimersUI() {
+      for (var i = 0; i < boostersData.length; i++) {
+        var b = boostersData[i];
+        var st = getBoosterStateInfo(b.id);
+        var badgeEl = getEl('booster-status-' + b.id);
+        var btnEl = getEl('booster-btn-' + b.id);
+        var extraEl = getEl('booster-extra-' + b.id);
+        if (extraEl && b.id === 'instant_fertilizer') {
+          var fg = getFertilizerInstantGain();
+          extraEl.innerText = hasAutoclicker
+            ? t.booster_fert_gain.replace('{gain}', formatMoney(fg, fg < 10 ? 3 : 0))
+            : t.booster_need_auto;
+        }
+        if (badgeEl) {
+          badgeEl.classList.remove('is-active', 'is-cooldown');
+          if (st.state === 'active') {
+            badgeEl.classList.add('is-active');
+            badgeEl.innerText = t.booster_active_status.replace('{time}', formatCountdownMMSS(st.remainingMs));
+          } else if (st.state === 'cooldown') {
+            badgeEl.classList.add('is-cooldown');
+            badgeEl.innerText = t.booster_cooldown_status.replace('{time}', formatCountdownMMSS(st.remainingMs));
+          } else {
+            badgeEl.innerText = t.booster_ready_status;
+          }
+        }
+        if (btnEl) {
+          if (st.state === 'active') {
+            btnEl.disabled = true;
+            btnEl.innerText = formatCountdownMMSS(st.remainingMs);
+          } else if (st.state === 'cooldown') {
+            btnEl.disabled = true;
+            btnEl.innerText = formatCountdownMMSS(st.remainingMs);
+          } else {
+            btnEl.disabled = false;
+            btnEl.innerText = t.booster_buy_btn.replace('{price}', formatMoney(b.price, 0));
+          }
+        }
+      }
+    }
+
+    function renderBoosters() {
+      var list = getEl('boostersList');
+      if (!list) return;
+      list.innerHTML = '';
+
+      for (var i = 0; i < boostersData.length; i++) {
+        var b = boostersData[i];
+        var loc = (t.boosters && t.boosters[b.id]) || { name: b.id, desc: '' };
+        var card = document.createElement('div');
+        card.className = 'card';
+
+        var extraHtml = '';
+        if (b.id === 'instant_fertilizer') {
+          var fg = getFertilizerInstantGain();
+          var extraText = hasAutoclicker
+            ? t.booster_fert_gain.replace('{gain}', formatMoney(fg, fg < 10 ? 3 : 0))
+            : t.booster_need_auto;
+          extraHtml = '<div class="card-desc" id="booster-extra-' + b.id + '" style="color:#6ee7b7;margin-bottom:4px;">' + extraText + '</div>';
+        }
+
+        card.innerHTML =
+          '<div class="card-icon">' + b.icon + '</div>' +
+          '<div class="card-content">' +
+            '<div class="card-title">' + loc.name + '</div>' +
+            '<div class="card-desc">' + loc.desc + '</div>' +
+            extraHtml +
+            '<div class="booster-timer-badge" id="booster-status-' + b.id + '"></div>' +
+          '</div>';
+
+        var btn = document.createElement('button');
+        btn.id = 'booster-btn-' + b.id;
+        btn.className = 'btn btn-green';
+        btn.style.cssText = 'width:auto;margin-bottom:0;padding:7px 9px;font-size:7.5px;';
+        btn.onclick = (function(bid) {
+          return function() { window.buyBooster(bid); };
+        })(b.id);
+
+        card.appendChild(btn);
+        list.appendChild(card);
+      }
+
+      updateBoosterTimersUI();
+    }
 
     function renderEventMarket() {
       if (!eventMarketList) return;
@@ -3604,6 +4104,8 @@
             return function() {
               if (balance < lot.price) { playHaptic('error'); showGameAlert(t.not_enough_money, { type: 'error', icon: '💸' }); return; }
               balance -= lot.price;
+              shopSpendTotal += lot.price;
+              eventMarketBoughtCount += 1;
               if (lot.kind === 'skin') {
                 if (ownedSkins.indexOf(lot.skinId) === -1) ownedSkins.push(lot.skinId);
               } else if (lot.id === 'candy_basket') { hasCandyBasket = true; candyBasketEquipped = true; }
@@ -3657,6 +4159,8 @@
             return function() {
               if (balance < lot.price) { playHaptic('error'); showGameAlert(t.not_enough_money, { type: 'error', icon: '💸' }); return; }
               balance -= lot.price;
+              shopSpendTotal += lot.price;
+              eventMarketBoughtCount += 1;
               if (lot.kind === 'moai_amulet') { hasMoaiAmulet = true; moaiEquipped = true; }
               else if (lot.kind === 'king_crown') { hasKingCrown = true; crownEquipped = true; }
               else if (lot.kind === 'skin' && ownedSkins.indexOf(lot.skinId) === -1) { ownedSkins.push(lot.skinId); }
@@ -3687,7 +4191,7 @@
         }
         balance += rawDelta; updateUI(); return rawDelta;
       } else if (rawDelta > 0) {
-        balance += rawDelta; updateUI(); return rawDelta;
+        balance += rawDelta; totalEarnedAllTime += rawDelta; sessionEarned += rawDelta; updateUI(); return rawDelta;
       }
       return 0;
     }
@@ -3952,10 +4456,27 @@
       if (qType === 'casino') return casinoPlaysCount;
       if (qType === 'calendar') return streakDays;
       if (qType === 'friends') return getFriendsCountTotal();
+      if (qType === 'session_taps') return sessionTaps;
+      if (qType === 'combo') return maxComboStreak;
+      if (qType === 'auto_earned') return Math.floor(autoEarnedTotal);
+      if (qType === 'auto_dps') return Math.floor(getAutoIncomePerSec());
+      if (qType === 'upgrades_total') return getTotalUpgradesBought();
+      if (qType === 'auto_power_lvl') return autoValueLevel;
+      if (qType === 'tap_lvl') return maxUpgrade;
+      if (qType === 'new_tech_pair') return (maxUpgrade >= 61 ? 1 : 0) + (autoValueLevel >= 56 ? 1 : 0);
+      if (qType === 'tap_power_val') return Math.floor(cachedTapValue);
+      if (qType === 'energy_uses') return energyDrinkUses;
+      if (qType === 'event_buy') return eventMarketBoughtCount;
+      if (qType === 'shop_spend') return Math.floor(shopSpendTotal);
+      if (qType === 'session_earned') return Math.floor(sessionEarned);
+      if (qType === 'hold_balance_sec') return Math.floor(balanceHold250kMs / 1000);
       return totalTaps;
     }
 
     function getQuestTitleText(q) {
+      if (t.quest_custom_titles && t.quest_custom_titles[q.id]) {
+        return t.quest_custom_titles[q.id];
+      }
       var qType = q.type || 'taps';
       if (qType === 'skins') return t.quest_skins_title.replace('{need}', q.need);
       if (qType === 'casino') return t.quest_casino_title.replace('{need}', q.need);
@@ -4005,6 +4526,17 @@
       if (lastMoaiSaveDate !== '' && unlockedAch.indexOf(30) === -1) { unlockedAch.push(30); newUnlock = true; }
       if (balance >= 1000000000 && unlockedAch.indexOf(32) === -1) { unlockedAch.push(32); newUnlock = true; }
       if (maxUpgrade >= 60 && unlockedAch.indexOf(33) === -1) { unlockedAch.push(33); newUnlock = true; }
+      if (totalTaps >= 250000 && unlockedAch.indexOf(34) === -1) { unlockedAch.push(34); newUnlock = true; }
+      if (getAutoIncomePerSec() >= 1000 && unlockedAch.indexOf(35) === -1) { unlockedAch.push(35); newUnlock = true; }
+      if (cachedTapValue >= 500 && unlockedAch.indexOf(36) === -1) { unlockedAch.push(36); newUnlock = true; }
+      if (cachedTapValue >= 5000 && unlockedAch.indexOf(37) === -1) { unlockedAch.push(37); newUnlock = true; }
+      if (autoValueLevel >= 59 && unlockedAch.indexOf(38) === -1) { unlockedAch.push(38); newUnlock = true; }
+      if (totalEarnedAllTime >= 10000000 && unlockedAch.indexOf(39) === -1) { unlockedAch.push(39); newUnlock = true; }
+      if (getTotalUpgradesBought() >= 100 && unlockedAch.indexOf(40) === -1) { unlockedAch.push(40); newUnlock = true; }
+      if (ownedSkins.length >= 6 && unlockedAch.indexOf(41) === -1) { unlockedAch.push(41); newUnlock = true; }
+      if (nightTapsCount >= 50 && unlockedAch.indexOf(42) === -1) { unlockedAch.push(42); newUnlock = true; }
+      if (maxUpgrade >= 64 && unlockedAch.indexOf(43) === -1) { unlockedAch.push(43); newUnlock = true; }
+      if (boostersUsedTotal >= 10 && unlockedAch.indexOf(44) === -1) { unlockedAch.push(44); newUnlock = true; }
       if (newUnlock) { playSound('achievement'); save(); }
     }
 
@@ -4022,7 +4554,14 @@
     function startAutoclicker() {
   if (autoTimer) clearInterval(autoTimer);
   if (!hasAutoclicker) return;
-  autoTimer = setInterval(function() { balance += getEffectiveAutoValue(); updateUI(); }, getEffectiveAutoInterval());
+  autoTimer = setInterval(function() {
+    var autoGain = getEffectiveAutoValue();
+    balance += autoGain;
+    autoEarnedTotal += autoGain;
+    totalEarnedAllTime += autoGain;
+    sessionEarned += autoGain;
+    updateUI();
+  }, getEffectiveAutoInterval());
 }
 
 
@@ -4306,7 +4845,7 @@
         var el = document.createElement('div');
         el.className = 'floating-tap-item';
         el.addEventListener('animationend', function() {
-          this.classList.remove('is-animating');
+          this.classList.remove('is-animating', 'crit-tap');
           this.style.left = '-9999px';
           this.style.top = '-9999px';
         });
@@ -4316,18 +4855,34 @@
       poolLayerEl.appendChild(frag);
     }
 
-    function spawnFloatingTap(clientX, clientY, amount) {
+    function spawnFloatingTap(clientX, clientY, amount, isCrit) {
       if (!floatingPool.length) initFloatingPool();
       if (!floatingPool.length) return;
       var el = floatingPool[poolCursor];
       poolCursor = (poolCursor + 1) % POOL_SIZE;
 
-      el.textContent = '+' + formatMoney(amount);
+      el.textContent = '+' + formatMoney(amount) + (isCrit ? ' x5!' : '');
       el.style.left = clientX + 'px';
       el.style.top = clientY + 'px';
-      el.classList.remove('is-animating');
+      el.classList.remove('is-animating', 'crit-tap');
+      if (isCrit) el.classList.add('crit-tap');
       void el.offsetWidth;
       el.classList.add('is-animating');
+    }
+
+    function recordManualTapMetrics(now, tapGain) {
+      sessionTaps += 1;
+      sessionEarned += tapGain;
+      totalEarnedAllTime += tapGain;
+      if (lastManualTapComboAt > 0 && (now - lastManualTapComboAt) <= 1000) {
+        comboStreak += 1;
+      } else {
+        comboStreak = 1;
+      }
+      lastManualTapComboAt = now;
+      if (comboStreak > maxComboStreak) maxComboStreak = comboStreak;
+      var hr = new Date(now).getHours();
+      if (hr >= 0 && hr < 5) nightTapsCount += 1;
     }
 
     function handleTap(e) {
@@ -4347,16 +4902,20 @@
         var count = Math.min(touches.length, 5);
         var anyTapped = false;
         var effectiveTapValue = cachedTapValue;
+        var magnetOn = isLuckMagnetActive();
 
         for (var i = 0; i < count; i++) {
           var touch = touches[i];
           if (!checkTapAllowed(e, touch)) break;
           anyTapped = true;
-          balance += effectiveTapValue;
           totalTaps += 1;
+          var isCrit = magnetOn && (totalTaps % 10 === 0);
+          var tapGain = isCrit ? (effectiveTapValue * 5) : effectiveTapValue;
+          balance += tapGain;
+          recordManualTapMetrics(now, tapGain);
           var tx = (touch && typeof touch.clientX === 'number') ? touch.clientX : (window.innerWidth / 2);
           var ty = (touch && typeof touch.clientY === 'number') ? touch.clientY : (window.innerHeight / 2);
-          spawnFloatingTap(tx, ty, effectiveTapValue);
+          spawnFloatingTap(tx, ty, tapGain, isCrit);
         }
 
         if (anyTapped) {
@@ -4375,8 +4934,11 @@
       if (e && e.cancelable) e.preventDefault();
       playHaptic('light');
       var effectiveTapValue = cachedTapValue;
-      balance += effectiveTapValue;
       totalTaps += 1;
+      var isCrit = isLuckMagnetActive() && (totalTaps % 10 === 0);
+      var tapGain = isCrit ? (effectiveTapValue * 5) : effectiveTapValue;
+      balance += tapGain;
+      recordManualTapMetrics(now, tapGain);
       updateTapHUD();
 
       var clientX = window.innerWidth / 2, clientY = window.innerHeight / 2;
@@ -4384,7 +4946,7 @@
         clientX = e.clientX;
         clientY = e.clientY;
       }
-      spawnFloatingTap(clientX, clientY, effectiveTapValue);
+      spawnFloatingTap(clientX, clientY, tapGain, isCrit);
     }
 
     if (potatoBtn) { potatoBtn.addEventListener('touchstart', handleTap, { passive: false }); potatoBtn.addEventListener('mousedown', handleTap); }
@@ -4425,7 +4987,7 @@
       var skin = skinsData.find(function(s) { return s.id === id; });
       if (!skin) return;
       if (balance >= skin.price) {
-        balance -= skin.price; ownedSkins.push(id);
+        balance -= skin.price; shopSpendTotal += skin.price; ownedSkins.push(id);
         if (id === 1) playSound('buy_gold'); else if (id === 2) playSound('buy_ghost'); else playSound('upgrade');
         playHaptic('success'); updateUI(); renderShop();
       } else { playHaptic('error'); showGameAlert(t.not_enough_money, { type: 'error', icon: '💸' }); }
@@ -4562,7 +5124,7 @@
           card.innerHTML = '<div class="card-content"><div class="card-title">' + t.upg_names[i] + '</div><div class="card-desc">' + t.upg_desc + ' ' + formatMoney(upg.desc) + ' ₽</div></div>';
           card.appendChild(makeActionButton(btnText, !isNext, (function(u, lvl) {
             return function() {
-              if (balance >= u.cost) { balance -= u.cost; tapValue = u.value; maxUpgrade = lvl; playSound('upgrade'); playHaptic('success'); updateUI(); renderUpgrades(); }
+              if (balance >= u.cost) { balance -= u.cost; shopSpendTotal += u.cost; tapValue = u.value; maxUpgrade = lvl; playSound('upgrade'); playHaptic('success'); updateUI(); renderUpgrades(); }
               else { playHaptic('error'); showGameAlert(t.not_enough_money, { type: 'error', icon: '💸' }); }
             };
           })(upg, level)));
@@ -4573,7 +5135,7 @@
           var card = document.createElement('div'); card.className = 'card';
           card.innerHTML = '<div class="card-content"><div class="card-title">' + t.auto_buy + '</div><div class="card-desc">' + t.auto_desc + '</div></div>';
           card.appendChild(makeActionButton(t.buy_for + ' ' + formatMoney(autoBuyCost, 0) + ' ₽', false, function() {
-            if (balance >= autoBuyCost) { balance -= autoBuyCost; hasAutoclicker = true; playSound('upgrade'); playHaptic('success'); updateUI(); updateAutoInfo(); startAutoclicker(); renderUpgrades(); }
+            if (balance >= autoBuyCost) { balance -= autoBuyCost; shopSpendTotal += autoBuyCost; hasAutoclicker = true; playSound('upgrade'); playHaptic('success'); updateUI(); updateAutoInfo(); startAutoclicker(); renderUpgrades(); }
             else { playHaptic('error'); showGameAlert(t.not_enough_money, { type: 'error', icon: '💸' }); }
           }));
           upgradesList.appendChild(card);
@@ -4582,10 +5144,11 @@
           for (var v = 0; v < autoValueData.length; v++) {
             var av = autoValueData[v]; var isB = autoValueLevel >= av.level; var isN = autoValueLevel + 1 === av.level;
             var pCard = document.createElement('div'); pCard.className = 'card';
-            pCard.innerHTML = '<div class="card-content"><div class="card-title">' + t.auto_power + ' Lv.' + av.level + '</div><div class="card-desc">' + t.gives + ' ' + formatMoney(av.value, 4) + ' ₽</div></div>';
+            var avCustomName = (t.auto_power_names && t.auto_power_names[av.level]) ? (' — ' + t.auto_power_names[av.level]) : '';
+            pCard.innerHTML = '<div class="card-content"><div class="card-title">' + t.auto_power + ' Lv.' + av.level + avCustomName + '</div><div class="card-desc">' + t.gives + ' ' + formatMoney(av.value, 4) + ' ₽</div></div>';
             pCard.appendChild(makeActionButton(isB ? t.bought : (isN ? t.buy_for + ' ' + formatMoney(av.cost, 0) + ' ₽' : t.buy_prev), !isN, (function(a) {
               return function() {
-                if (balance >= a.cost) { balance -= a.cost; autoValue = a.value; autoValueLevel = a.level; playSound('upgrade'); playHaptic('success'); updateUI(); updateAutoInfo(); renderUpgrades(); }
+                if (balance >= a.cost) { balance -= a.cost; shopSpendTotal += a.cost; autoValue = a.value; autoValueLevel = a.level; playSound('upgrade'); playHaptic('success'); updateUI(); updateAutoInfo(); renderUpgrades(); }
                 else { playHaptic('error'); showGameAlert(t.not_enough_money, { type: 'error', icon: '💸' }); }
               };
             })(av)));
@@ -4599,7 +5162,7 @@
             sCard.innerHTML = '<div class="card-content"><div class="card-title">' + t.auto_speed + ' Lv.' + as.level + '</div><div class="card-desc">' + t.interval + ': ' + (as.interval/1000) + ' ' + t.sec + '</div></div>';
             sCard.appendChild(makeActionButton(isBS ? t.bought : (isNS ? t.buy_for + ' ' + formatMoney(as.cost, 0) + ' ₽' : t.buy_prev), !isNS, (function(a) {
               return function() {
-                if (balance >= a.cost) { balance -= a.cost; autoInterval = a.interval; autoSpeedLevel = a.level; playSound('upgrade'); playHaptic('success'); updateUI(); updateAutoInfo(); startAutoclicker(); renderUpgrades(); }
+                if (balance >= a.cost) { balance -= a.cost; shopSpendTotal += a.cost; autoInterval = a.interval; autoSpeedLevel = a.level; playSound('upgrade'); playHaptic('success'); updateUI(); updateAutoInfo(); startAutoclicker(); renderUpgrades(); }
                 else { playHaptic('error'); showGameAlert(t.not_enough_money, { type: 'error', icon: '💸' }); }
               };
             })(as)));
@@ -4621,7 +5184,7 @@
         card.appendChild(makeActionButton(btnText, !canClaim, (function(qObj) {
           return function() {
             if (getQuestProgress(qObj) >= qObj.need && claimed.indexOf(qObj.id) === -1) {
-              balance += qObj.reward; claimed.push(qObj.id);
+              balance += qObj.reward; totalEarnedAllTime += qObj.reward; sessionEarned += qObj.reward; claimed.push(qObj.id);
               playQuestUniqueSound(qObj.id); playHaptic('success');
               updateUI(); renderQuests();
             }
@@ -5793,8 +6356,42 @@
     checkEvents(true);
     setInterval(function() { checkEvents(false); }, 60000);
     setInterval(function() {
+      var now = Date.now();
+      var energyNow = now < energyDrinkActiveUntil;
+      var magnetNow = now < luckMagnetActiveUntil;
+
+      if (energyNow !== prevEnergyActive) {
+        prevEnergyActive = energyNow;
+        recalcTapValue();
+        var tapStr = formatMoney(cachedTapValue);
+        if (tapPowerEl && lastRenderedHud.tapPowerText !== tapStr) {
+          lastRenderedHud.tapPowerText = tapStr;
+          tapPowerEl.innerText = tapStr;
+        }
+        var boostStr = "(x" + cachedTotalTapMultiplier + ")";
+        if (tapBoostDisplay && lastRenderedHud.tapBoostText !== boostStr) {
+          lastRenderedHud.tapBoostText = boostStr;
+          tapBoostDisplay.innerText = boostStr;
+        }
+        updateAutoInfo();
+      }
+      if (magnetNow !== prevMagnetActive) {
+        prevMagnetActive = magnetNow;
+      }
+      if (energyNow || magnetNow) {
+        updateBuffsInfo();
+      } else if (activeBuffsInfo && activeBuffsInfo.style.display !== 'none' && !(hasMoaiAmulet && moaiEquipped)) {
+        updateBuffsInfo();
+      }
+
+      if (balance >= 250000) {
+        balanceHold250kMs += 1000;
+      }
+
       var shopGifts = getEl('shopContentGifts');
       if (shopGifts && shopGifts.style.display !== 'none') updateGiftUI();
+      var shopBoosters = getEl('shopContentBoosters');
+      if (shopBoosters && shopBoosters.style.display !== 'none') updateBoosterTimersUI();
       if (currentScreenName === 'calendar') updateCalendarUI();
     }, 1000);
 
