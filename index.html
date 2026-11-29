@@ -1572,7 +1572,7 @@
         booster_need_auto: "Buy the Autoclicker in the Upgrades tab first!",
         booster_fert_gain: "Current payout: +{gain} ₽",
         booster_fert_alert: "🌱 Fertilizer applied! You received +{gain} ₽ (15 min of autoclicker income).",
-        booster_activated_alert: "⚡ Booster "{name}" activated!",
+        booster_activated_alert: "⚡ Booster \"{name}\" activated!",
         buff_energy_hud: "⚡ Energy ×2: {time}",
         buff_magnet_hud: "🧲 Magnet (crit ×5): {time}",
         bm_subtitle: "Rare shadow lots", bm_left: "Left: {hours}h {mins}m",
@@ -2544,6 +2544,12 @@
             return parsed;
           }
 
+          if (typeof parsed.balance === 'number' && !isNaN(parsed.balance) && isFinite(parsed.balance) && parsed.balance >= 0) {
+            parsed.potatoGuardSig = expectedSig;
+            safeStorage.setItem(UNIFIED_SAVE_KEY, JSON.stringify(parsed));
+            safeStorage.setItem('potatoGuardSig', expectedSig);
+            return parsed;
+          }
           saveTamperedOnLoad = true;
           var cleanReset = getCleanDefaultState();
           var cleanSig = computePotatoGuardSig(cleanReset);
