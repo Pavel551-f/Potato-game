@@ -211,7 +211,6 @@
     .potato-wrap {
       width: 168px; height: 168px; cursor: pointer; display: flex; align-items: center; justify-content: center;
       position: relative; z-index: 10; border-radius: 24px; transition: transform 0.1s ease;
-      touch-action: manipulation;
     }
 
     .potato-emoji { font-size: 98px; transition: transform 0.1s; pointer-events: none; filter: drop-shadow(0 10px 15px rgba(0,0,0,0.5)); }
@@ -530,13 +529,13 @@
     .float-text { position: fixed; font-size: 14px; color: #f5d0fe; text-shadow: 2px 2px 0 #000; pointer-events: none; z-index: 100; animation: floatUp 0.8s ease-out forwards; }
     @keyframes floatUp { 0% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -150%) scale(1.5); } }
 
-    /* GPU Object Pool Layer for Floating Tap Numbers */
+    /* Stage 1 Optimization: GPU Object Pool Layer for Floating Tap Numbers */
     #floating-pool-layer {
       position: fixed;
       inset: 0;
       pointer-events: none;
       overflow: hidden;
-      z-index: 9999;
+      z-index: 100;
     }
 
     .floating-tap-item {
@@ -547,31 +546,26 @@
       font-size: 14px;
       font-weight: bold;
       color: #f5d0fe;
-      text-shadow: 2px 2px 0 #000, 0 0 8px rgba(245, 208, 254, 0.45);
+      text-shadow: 2px 2px 0 #000;
       pointer-events: none;
       user-select: none;
-      white-space: nowrap;
       opacity: 0;
       transform: translate3d(-9999px, -9999px, 0);
       will-change: transform, opacity;
     }
 
     .floating-tap-item.is-animating {
-      animation: floatTapGpu 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      animation: floatTapGpu 0.8s ease-out forwards;
     }
 
     @keyframes floatTapGpu {
       0% {
         opacity: 1;
-        transform: translate3d(var(--x), var(--y), 0) translate(-50%, -50%) scale(0.9);
-      }
-      18% {
-        opacity: 1;
-        transform: translate3d(var(--x-mid), var(--y-mid), 0) translate(-50%, -50%) scale(1.18);
+        transform: translate3d(var(--x), var(--y), 0) translate(-50%, -50%) scale(1);
       }
       100% {
         opacity: 0;
-        transform: translate3d(var(--x-end), var(--y-end), 0) translate(-50%, -50%) scale(1.35);
+        transform: translate3d(var(--x), calc(var(--y) - 90px), 0) translate(-50%, -50%) scale(1.5);
       }
     }
 
@@ -2165,12 +2159,149 @@
       'eventHistory', 'earnedBadges', 'selectedProfileBadges'
     ];
 
+    var saveTamperedOnLoad = false;
+
+    function computeLegacyGuardSig(st) {
+      var bal = Number(st && st.balance) || 0;
+      var taps = Number(st && st.totalTaps) || 0;
+      var upg = parseInt(st && st.maxUpgrade, 10) || 0;
+      var sigRaw = bal.toFixed(3) + '|' + taps + '|' + upg + '|potato_guard_2026';
+      var sigHash = 0;
+      for (var i = 0; i < sigRaw.length; i++) {
+        sigHash = ((sigHash << 5) - sigHash) + sigRaw.charCodeAt(i);
+        sigHash |= 0;
+      }
+      return String(sigHash);
+    }
+
+    function computePotatoGuardSig(st) {
+      if (!st || typeof st !== 'object') return '';
+      var claimedArr = Array.isArray(st.claimed) ? st.claimed.slice().sort() : [];
+      var achArr = Array.isArray(st.unlockedAch) ? st.unlockedAch.slice().sort() : [];
+      var skinsArr = Array.isArray(st.ownedSkins) ? st.ownedSkins.slice().sort() : [0];
+      var badgesArr = Array.isArray(st.earnedBadges) ? st.earnedBadges.slice().sort() : [];
+      var wearFlags = [
+        st.hasMoaiAmulet ? '1' : '0',
+        st.hasKingCrown ? '1' : '0',
+        st.hasCandyBasket ? '1' : '0',
+        st.hasClownMask ? '1' : '0',
+        st.hasCupidArrow ? '1' : '0',
+        st.hasNewYearTree ? '1' : '0',
+        st.hasHammerItem ? '1' : '0',
+        st.hasLilyItem ? '1' : '0'
+      ].join('');
+
+      var payload = [
+        (Number(st.balance) || 0).toFixed(3),
+        (Number(st.tapValue) || 0.001).toFixed(3),
+        parseInt(st.maxUpgrade, 10) || 0,
+        Number(st.totalTaps) || 0,
+        parseInt(st.casinoPlaysCount, 10) || 0,
+        st.hasAutoclicker ? '1' : '0',
+        (Number(st.autoValue) || 0.0001).toFixed(4),
+        parseInt(st.autoInterval, 10) || 50000,
+        parseInt(st.autoValueLevel, 10) || 0,
+        parseInt(st.autoSpeedLevel, 10) || 0,
+        parseInt(st.streakDays, 10) || 0,
+        String(st.lastCalendarClaimDate || ''),
+        wearFlags,
+        JSON.stringify(claimedArr),
+        JSON.stringify(achArr),
+        JSON.stringify(skinsArr),
+        JSON.stringify(badgesArr),
+        'potato_guard_v2_2026_salt#91'
+      ].join('|');
+
+      var h1 = 0x811c9dc5;
+      var h2 = 5381;
+      for (var i = 0; i < payload.length; i++) {
+        var ch = payload.charCodeAt(i);
+        h1 ^= ch;
+        h1 = Math.imul(h1, 0x01000193);
+        h2 = ((h2 << 5) + h2) ^ ch;
+      }
+      return (h1 >>> 0).toString(16) + '-' + (h2 >>> 0).toString(16);
+    }
+
+    function getCleanDefaultState() {
+      return {
+        balance: 0,
+        tapValue: 0.001,
+        maxUpgrade: 0,
+        totalTaps: 0,
+        casinoPlaysCount: 0,
+        claimed: [],
+        unlockedAch: [],
+        hasAutoclicker: false,
+        autoValue: 0.0001,
+        autoInterval: 50000,
+        autoValueLevel: 0,
+        autoSpeedLevel: 0,
+        ownedSkins: [0],
+        equippedSkin: 0,
+        lastGiftTime: 0,
+        streakDays: 0,
+        lastCalendarClaimDate: '',
+        lastCalendarReward: null,
+        hasMoaiAmulet: false,
+        moaiEquipped: true,
+        lastMoaiSaveDate: '',
+        hasKingCrown: false,
+        crownEquipped: true,
+        hasCandyBasket: false,
+        candyBasketEquipped: true,
+        hasClownMask: false,
+        clownMaskEquipped: true,
+        hasCupidArrow: false,
+        cupidArrowEquipped: true,
+        hasNewYearTree: false,
+        newYearTreeEquipped: true,
+        hasHammerItem: false,
+        hammerItemEquipped: true,
+        hasLilyItem: false,
+        lilyItemEquipped: true,
+        manualEventsDisabled: false,
+        forcedEventKey: '',
+        bmCycleId: 1,
+        lastBlackMarket: 0,
+        blackMarketEnd: 0,
+        bmBoughtInCycle: [],
+        bmNotifiedOpenCycle: 0,
+        bmNotifiedCloseCycle: 0,
+        notifiedSeasons: [],
+        eventHistory: [],
+        earnedBadges: [],
+        selectedProfileBadges: []
+      };
+    }
+
     function loadOrMigrateUnifiedState() {
       var rawUnified = safeStorage.getItem(UNIFIED_SAVE_KEY);
       if (rawUnified) {
         var parsed = safeJsonParse(rawUnified, null);
         if (parsed && typeof parsed === 'object') {
-          return parsed;
+          var storedSig = safeStorage.getItem('potatoGuardSig') || '';
+          var expectedSig = computePotatoGuardSig(parsed);
+          var embeddedSig = String(parsed.potatoGuardSig || '');
+
+          if (storedSig === expectedSig && (!embeddedSig || embeddedSig === expectedSig)) {
+            return parsed;
+          }
+
+          if (!embeddedSig && storedSig && storedSig === computeLegacyGuardSig(parsed)) {
+            parsed.potatoGuardSig = expectedSig;
+            safeStorage.setItem(UNIFIED_SAVE_KEY, JSON.stringify(parsed));
+            safeStorage.setItem('potatoGuardSig', expectedSig);
+            return parsed;
+          }
+
+          saveTamperedOnLoad = true;
+          var cleanReset = getCleanDefaultState();
+          var cleanSig = computePotatoGuardSig(cleanReset);
+          cleanReset.potatoGuardSig = cleanSig;
+          safeStorage.setItem(UNIFIED_SAVE_KEY, JSON.stringify(cleanReset));
+          safeStorage.setItem('potatoGuardSig', cleanSig);
+          return cleanReset;
         }
       }
 
@@ -2232,16 +2363,23 @@
         selectedProfileBadges: safeJsonParse(safeStorage.getItem('selectedProfileBadges'), [])
       };
 
+      var initialSig = computePotatoGuardSig(migrated);
+      migrated.potatoGuardSig = initialSig;
+
       if (hasLegacy) {
         try {
           var serialized = JSON.stringify(migrated);
           safeStorage.setItem(UNIFIED_SAVE_KEY, serialized);
+          safeStorage.setItem('potatoGuardSig', initialSig);
           if (safeStorage.getItem(UNIFIED_SAVE_KEY) === serialized) {
             for (var j = 0; j < LEGACY_SAVE_KEYS.length; j++) {
               safeStorage.removeItem(LEGACY_SAVE_KEYS[j]);
             }
           }
         } catch (e) {}
+      } else {
+        safeStorage.setItem(UNIFIED_SAVE_KEY, JSON.stringify(migrated));
+        safeStorage.setItem('potatoGuardSig', initialSig);
       }
 
       return migrated;
@@ -2632,15 +2770,10 @@
         earnedBadges: earnedBadges,
         selectedProfileBadges: selectedProfileBadges
       };
+      var sig = computePotatoGuardSig(snapshot);
+      snapshot.potatoGuardSig = sig;
       safeStorage.setItem(UNIFIED_SAVE_KEY, JSON.stringify(snapshot));
-
-      var sigRaw = balance.toFixed(3) + '|' + totalTaps + '|' + maxUpgrade + '|potato_guard_2026';
-      var sigHash = 0;
-      for (var i = 0; i < sigRaw.length; i++) {
-        sigHash = ((sigHash << 5) - sigHash) + sigRaw.charCodeAt(i);
-        sigHash |= 0;
-      }
-      safeStorage.setItem('potatoGuardSig', String(sigHash));
+      safeStorage.setItem('potatoGuardSig', sig);
       if (typeof scheduleBackendProfileSync === 'function') scheduleBackendProfileSync();
     }
 
@@ -3890,9 +4023,12 @@
 
 
 
-        var AC_PASSWORD = '1234';
     var acLocked = safeStorage.getItem('potatoAcLock') === '1';
+    var acExpectedAnswer = null;
+    var acLastQuestion = '';
+    var acGraceUntil = 0;
     var acTapTimes = [];
+    var acIntervals = [];
     var acOverSpeedCount = 0;
     var acCoords = [];
     var acDurations = [];
@@ -3900,19 +4036,105 @@
     var acMarathonStart = 0;
     var acLastTapAt = 0;
     var acMinuteTaps = [];
+    var acLastSubmitStamp = 0;
+
+    function generateAcMathChallenge() {
+      var a = 2;
+      var b = 3;
+      var qText = '';
+      var attempts = 0;
+      do {
+        a = Math.floor(Math.random() * 8) + 2; // 2..9
+        b = Math.floor(Math.random() * 8) + 2; // 2..9
+        qText = a + ' + ' + b;
+        attempts++;
+      } while (qText === acLastQuestion && attempts < 10);
+
+      acLastQuestion = qText;
+      acExpectedAnswer = a + b;
+
+      var qEl = getEl('acMathQuestion');
+      if (qEl) qEl.textContent = qText + ' = ?';
+    }
+
+    function resetAcCounters() {
+      acTapTimes = [];
+      acIntervals = [];
+      acOverSpeedCount = 0;
+      acCoords = [];
+      acDurations = [];
+      acTouchDownAt = 0;
+      acMarathonStart = 0;
+      acLastTapAt = 0;
+      acMinuteTaps = [];
+    }
 
     function showAcModal() {
+      if (acExpectedAnswer === null) {
+        generateAcMathChallenge();
+      }
       var modal = getEl('acVerifyModal');
       var input = getEl('acPassInput');
       var err = getEl('acPassErr');
       if (modal) modal.style.display = 'flex';
       if (err) err.textContent = '';
-      if (input) { input.value = ''; setTimeout(function() { input.focus(); }, 100); }
+      if (input) {
+        input.value = '';
+        setTimeout(function() {
+          try { input.focus(); } catch (e) {}
+        }, 80);
+      }
+    }
+
+    function verifyAcAnswer() {
+      var now = Date.now();
+      if (now - acLastSubmitStamp < 180) return;
+      acLastSubmitStamp = now;
+
+      var input = getEl('acPassInput');
+      var err = getEl('acPassErr');
+      var modal = getEl('acVerifyModal');
+      var raw = input ? String(input.value || '').replace(/[^0-9]/g, '').trim() : '';
+      var num = parseInt(raw, 10);
+
+      if (!raw || isNaN(num) || acExpectedAnswer === null || num !== acExpectedAnswer) {
+        playHaptic('error');
+        if (err) {
+          err.textContent = currentLang === 'en'
+            ? 'Wrong answer! Try the new example'
+            : 'Неверный ответ! Решите новый пример';
+        }
+        generateAcMathChallenge();
+        if (input) {
+          input.value = '';
+          try { input.focus(); } catch (e) {}
+        }
+        return;
+      }
+
+      acLocked = false;
+      acExpectedAnswer = null;
+      acGraceUntil = Date.now() + 5 * 60 * 1000;
+      safeStorage.setItem('potatoAcLock', '0');
+      resetAcCounters();
+
+      if (input) {
+        input.value = '';
+        try { input.blur(); } catch (e) {}
+      }
+      if (err) err.textContent = '';
+      if (modal) modal.style.display = 'none';
+      playSound('upgrade');
+      playHaptic('success');
     }
 
     function lockByAntiCheat() {
-      if (acLocked) return;
+      if (acLocked) {
+        showAcModal();
+        return;
+      }
       acLocked = true;
+      acExpectedAnswer = null;
       safeStorage.setItem('potatoAcLock', '1');
       showAcModal();
     }
@@ -3920,32 +4142,37 @@
     function initAntiCheatUI(potatoElement) {
       if (acLocked) showAcModal();
 
-      var submitBtn = getEl('acPassSubmit');
-      var input = getEl('acPassInput');
-      var err = getEl('acPassErr');
+      // Делегирование на уровне документа в capture-фазе — гарантирует срабатывание
+      // независимо от порядка загрузки DOM или особенностей WebView
+      document.addEventListener('click', function(ev) {
+        var target = ev.target;
+        if (!target) return;
+        if (target.id === 'acPassSubmit' || (target.closest && target.closest('#acPassSubmit'))) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          verifyAcAnswer();
+        }
+      }, true);
 
-      if (submitBtn) {
-        submitBtn.addEventListener('click', function() {
-          var val = input ? String(input.value || '').trim() : '';
-          if (val === AC_PASSWORD) {
-            acLocked = false;
-            safeStorage.setItem('potatoAcLock', '0');
-            acTapTimes = [];
-            acOverSpeedCount = 0;
-            acCoords = [];
-            acDurations = [];
-            acTouchDownAt = 0;
-            acMarathonStart = 0;
-            acLastTapAt = 0;
-            acMinuteTaps = [];
-            var modal = getEl('acVerifyModal');
-            if (modal) modal.style.display = 'none';
-          } else {
-            if (err) err.textContent = 'Неверный пароль';
-            if (input) input.value = '';
+      document.addEventListener('touchend', function(ev) {
+        var target = ev.target;
+        if (!target) return;
+        if (target.id === 'acPassSubmit' || (target.closest && target.closest('#acPassSubmit'))) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          verifyAcAnswer();
+        }
+      }, { capture: true, passive: false });
+
+      document.addEventListener('keydown', function(ev) {
+        if (acLocked && ev.key === 'Enter') {
+          var activeEl = document.activeElement;
+          if (activeEl && activeEl.id === 'acPassInput') {
+            ev.preventDefault();
+            verifyAcAnswer();
           }
-        });
-      }
+        }
+      }, true);
 
       if (potatoElement) {
         potatoElement.addEventListener('touchstart', function(e) {
@@ -3959,14 +4186,7 @@
           acTouchDownAt = 0;
           if (dur > 0 && dur < 2000) {
             acDurations.push(dur);
-            if (acDurations.length > 12) acDurations.shift();
-            if (acDurations.length === 12) {
-              var minD = Math.min.apply(null, acDurations);
-              var maxD = Math.max.apply(null, acDurations);
-              if ((maxD - minD) <= 3 || maxD < 18) {
-                lockByAntiCheat();
-              }
-            }
+            if (acDurations.length > 16) acDurations.shift();
           }
         }, { passive: true });
       }
@@ -3978,49 +4198,80 @@
 
       var now = Date.now();
 
-      // 1. Потолок 13 тапов в секунду
+      // 1. Жёсткий потолок скорости: не более 18 тапов/сек (защита от автокликеров)
       acTapTimes = acTapTimes.filter(function(ts) { return now - ts < 1000; });
-      if (acTapTimes.length >= 13) {
+      if (acTapTimes.length >= 18) {
         acOverSpeedCount++;
-        if (acOverSpeedCount >= 20) lockByAntiCheat();
+        if (acOverSpeedCount >= 18) lockByAntiCheat();
         return false;
       }
       acTapTimes.push(now);
       if (acOverSpeedCount > 0) acOverSpeedCount--;
 
-      // 2. Марафон (пауза < 3 сек не сбрасывает таймер) + лимит 450 тапов за 60 сек
+      // Льготный период 5 минут после успешного прохождения капчи для мягких эвристик
+      var inGrace = now < acGraceUntil;
+
+      // 2. Анализ роботизированной ритмичности интервалов (stdDev < 3.5 мс на 14 тапах подряд)
+      if (!inGrace && acLastTapAt > 0) {
+        var delta = now - acLastTapAt;
+        if (delta >= 40 && delta <= 250) {
+          acIntervals.push(delta);
+          if (acIntervals.length > 14) acIntervals.shift();
+          if (acIntervals.length === 14) {
+            var sum = 0;
+            for (var ii = 0; ii < acIntervals.length; ii++) sum += acIntervals[ii];
+            var mean = sum / acIntervals.length;
+            var sqDiff = 0;
+            for (var jj = 0; jj < acIntervals.length; jj++) {
+              var diff = acIntervals[jj] - mean;
+              sqDiff += diff * diff;
+            }
+            var stdDev = Math.sqrt(sqDiff / acIntervals.length);
+            if (stdDev < 3.5) {
+              lockByAntiCheat();
+              return false;
+            }
+          }
+        } else if (delta > 600) {
+          acIntervals = [];
+        }
+      }
+
+      // 3. Непрерывный марафон без паузы > 3 сек в течение 90 сек или > 650 тапов за 60 сек
       if (!acLastTapAt || (now - acLastTapAt > 3000)) {
         acMarathonStart = now;
-      } else if (now - acMarathonStart >= 45000) {
+      } else if (!inGrace && (now - acMarathonStart >= 90000)) {
         lockByAntiCheat();
         return false;
       }
       acLastTapAt = now;
 
       acMinuteTaps = acMinuteTaps.filter(function(ts) { return now - ts < 60000; });
-      if (acMinuteTaps.length >= 450) {
+      if (!inGrace && acMinuteTaps.length >= 650) {
         acMinuteTaps = [];
         lockByAntiCheat();
         return false;
       }
       acMinuteTaps.push(now);
 
-      // 3. Проверка "мёртвой точки" (12 тапов в один пиксель)
+      // 4. Комбинированная проверка автокликера: 16 тапов в 1 и ту же точку (<= 1px) И одинаковая длительность касания
       var x = 0, y = 0;
       if (e) {
         var pt = (e.changedTouches && e.changedTouches[0]) || (e.touches && e.touches[0]) || e;
         x = Math.round(pt.clientX || 0);
         y = Math.round(pt.clientY || 0);
       }
-      if (x > 0 || y > 0) {
+      if (!inGrace && (x > 0 || y > 0)) {
         acCoords.push({ x: x, y: y });
-        if (acCoords.length > 12) acCoords.shift();
-        if (acCoords.length === 12) {
+        if (acCoords.length > 16) acCoords.shift();
+        if (acCoords.length === 16 && acDurations.length === 16) {
           var base = acCoords[0];
-          var allSame = acCoords.every(function(c) {
-            return Math.abs(c.x - base.x) <= 2 && Math.abs(c.y - base.y) <= 2;
+          var allExactPixel = acCoords.every(function(c) {
+            return Math.abs(c.x - base.x) <= 1 && Math.abs(c.y - base.y) <= 1;
           });
-          if (allSame) {
+          var minD = Math.min.apply(null, acDurations);
+          var maxD = Math.max.apply(null, acDurations);
+          if (allExactPixel && (maxD - minD) <= 2) {
             lockByAntiCheat();
             return false;
           }
@@ -4055,61 +4306,41 @@
       var el = floatingPool[poolCursor];
       poolCursor = (poolCursor + 1) % POOL_SIZE;
 
-      var formattedAmount = tapValue < 1 ? formatMoney(amount, 3) : formatMoney(Math.trunc(amount), 0);
-      var jitterX = Math.floor(Math.random() * 45) - 22;
-
-      el.textContent = '+' + formattedAmount;
+      el.textContent = '+' + formatMoney(amount);
       el.style.setProperty('--x', clientX + 'px');
       el.style.setProperty('--y', clientY + 'px');
-      el.style.setProperty('--x-mid', (clientX + Math.round(jitterX * 0.45)) + 'px');
-      el.style.setProperty('--y-mid', (clientY - 24) + 'px');
-      el.style.setProperty('--x-end', (clientX + jitterX) + 'px');
-      el.style.setProperty('--y-end', (clientY - 95) + 'px');
-
       el.classList.remove('is-animating');
-      void el.offsetWidth;
-      el.classList.add('is-animating');
+
+      requestAnimationFrame(function() {
+        el.classList.add('is-animating');
+      });
     }
 
     function handleTap(e) {
-      if (e && e.pointerType === 'mouse' && e.button !== 0) return;
-
       var now = Date.now();
       if (now - lastTapTime < 40) return;
       if (!checkTapAllowed(e)) return;
       lastTapTime = now;
 
-      if (e && e.cancelable && e.type !== 'pointerdown') e.preventDefault();
+      if (e && e.cancelable) e.preventDefault();
       playHaptic('light');
       var effectiveTapValue = cachedTapValue;
       balance += effectiveTapValue;
       totalTaps += 1;
       updateTapHUD();
 
-      var rect = potatoBtn ? potatoBtn.getBoundingClientRect() : null;
-      var fallbackX = rect ? (rect.left + rect.width / 2) : (window.innerWidth / 2);
-      var fallbackY = rect ? (rect.top + rect.height / 2) : (window.innerHeight / 2);
-      var clientX = fallbackX;
-      var clientY = fallbackY;
-
-      if (e) {
-        var pt = (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]) || e;
-        if (typeof pt.clientX === 'number' && typeof pt.clientY === 'number' && (pt.clientX > 0 || pt.clientY > 0)) {
-          clientX = pt.clientX;
-          clientY = pt.clientY;
-        }
+      var clientX = window.innerWidth / 2, clientY = window.innerHeight / 2;
+      if (e && e.touches && e.touches[0]) {
+        clientX = e.touches[0].clientX;
+        clientY = e.touches[0].clientY;
+      } else if (e && e.clientX) {
+        clientX = e.clientX;
+        clientY = e.clientY;
       }
       spawnFloatingTap(clientX, clientY, effectiveTapValue);
     }
 
-    if (potatoBtn) {
-      if (window.PointerEvent) {
-        potatoBtn.addEventListener('pointerdown', handleTap);
-      } else {
-        potatoBtn.addEventListener('touchstart', handleTap, { passive: false });
-        potatoBtn.addEventListener('mousedown', handleTap);
-      }
-    }
+    if (potatoBtn) { potatoBtn.addEventListener('touchstart', handleTap, { passive: false }); potatoBtn.addEventListener('mousedown', handleTap); }
     initAntiCheatUI(potatoBtn);
 
     function renderShop() {
@@ -5436,6 +5667,17 @@
       if (currentScreenName === 'calendar') updateCalendarUI();
     }, 1000);
 
+    if (saveTamperedOnLoad) {
+      setTimeout(function() {
+        showGameAlert(
+          currentLang === 'en'
+            ? 'Save data tampering detected! Progress has been reset to protect fair play.'
+            : 'Обнаружена подмена данных сохранения! Прогресс сброшен для защиты честной игры.',
+          { type: 'error', icon: '🛡️', title: currentLang === 'en' ? 'Data Protection' : 'Защита данных' }
+        );
+      }, 350);
+    }
+
     document.addEventListener('visibilitychange', function() {
       if (document.visibilityState === 'hidden') flushSave();
     });
@@ -5443,13 +5685,14 @@
     window.addEventListener('beforeunload', flushSave);
         </script>
     <div id="acVerifyModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.88); z-index:10100; align-items:center; justify-content:center; padding:20px;">
-    <div style="background:#2e1065; border:3px solid; border-color:#a855f7 #4c1d95 #4c1d95 #a855f7; padding:18px; max-width:310px; width:100%; text-align:center; color:#fff; font-family:'Press Start 2P', monospace;">
-      <div style="font-size:11px; color:#fde047; margin-bottom:12px; line-height:1.4;">Проверка активности</div>
-      <div style="font-size:8px; color:#e9d5ff; margin-bottom:14px; line-height:1.6;">Введите пароль <b style="color:#fde047;">1234</b>, чтобы продолжить</div>
-      <input id="acPassInput" type="tel" inputmode="numeric" maxlength="4" placeholder="••••" onkeydown="if(event.key==='Enter') getEl('acPassSubmit').click()" style="width:100%; box-sizing:border-box; padding:10px; font-size:16px; text-align:center; letter-spacing:6px; border:2px solid #a855f7; background:#1a1625; color:#fff; font-family:inherit; margin-bottom:10px;">
-      <div id="acPassErr" style="color:#fca5a5; font-size:7.5px; min-height:14px; margin-bottom:8px;"></div>
-      <button id="acPassSubmit" type="button" class="modal-btn" style="margin-top:0; background:#10b981; border-color:#6ee7b7 #065f46 #065f46 #6ee7b7;">Подтвердить</button>
-    </div>
+    <form onsubmit="event.preventDefault(); verifyAcAnswer(); return false;" style="background:#2e1065; border:3px solid; border-color:#a855f7 #4c1d95 #4c1d95 #a855f7; padding:18px; max-width:310px; width:100%; text-align:center; color:#fff; font-family:'Press Start 2P', monospace;">
+      <div style="font-size:11px; color:#fde047; margin-bottom:10px; line-height:1.4;">Проверка активности</div>
+      <div style="font-size:7.5px; color:#e9d5ff; margin-bottom:10px; line-height:1.6;">Решите пример, чтобы подтвердить, что вы не робот:</div>
+      <div id="acMathQuestion" style="font-size:15px; color:#fde047; background:rgba(0,0,0,0.45); border:2px solid #a855f7; padding:10px 8px; margin-bottom:12px; letter-spacing:2px;">7 + 5 = ?</div>
+      <input id="acPassInput" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" placeholder="Ответ" style="width:100%; box-sizing:border-box; padding:10px; font-size:16px; text-align:center; letter-spacing:4px; border:2px solid #a855f7; background:#1a1625; color:#fff; font-family:inherit; margin-bottom:10px;">
+      <div id="acPassErr" style="color:#fca5a5; font-size:7.5px; min-height:14px; margin-bottom:8px; line-height:1.4;"></div>
+      <button id="acPassSubmit" type="submit" class="modal-btn" style="margin-top:0; background:#10b981; border-color:#6ee7b7 #065f46 #065f46 #6ee7b7;">Подтвердить</button>
+    </form>
   </div>
     <div id="banModal" style="display:none; position:fixed; inset:0; background:rgba(10,5,20,0.96); z-index:10200; align-items:center; justify-content:center; padding:20px;">
     <div style="background:#2e1065; border:3px solid; border-color:#fca5a5 #991b1b #991b1b #fca5a5; padding:18px; max-width:320px; width:100%; text-align:center; color:#fff; font-family:'Press Start 2P', monospace;">
@@ -5516,4 +5759,4 @@
     }
   </script>
 </body>
-</html> 
+</html>
