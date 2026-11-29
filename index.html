@@ -1,5 +1,4 @@
 <!DOCTYPE html>
-<!DOCTYPE html>
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
@@ -27,6 +26,8 @@
     body.season-newyear { background: linear-gradient(180deg, #0b2545, #134e4a) !important; }
     body.season-valentine { background: linear-gradient(180deg, #500724, #9d174d) !important; }
     body.season-april { background: linear-gradient(180deg, #3f2e05, #854d0e) !important; }
+    body.season-feb23 { background: linear-gradient(180deg, #052e16, #14532d) !important; }
+    body.season-march8 { background: linear-gradient(180deg, #831843, #ec4899) !important; }
     body.season-blackmarket { background: linear-gradient(180deg, #2e1065, #1e1b4b) !important; }
 
     #error-screen { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #991b1b; z-index: 9999; padding: 20px; color: white; font-family: monospace; font-size: 14px; overflow-y: auto; }
@@ -717,6 +718,8 @@
       <button class="modal-btn" onclick="forceEvent('halloween')" style="background: #ea580c; border-color: #fdba74 #9a3412 #9a3412 #fdba74;" data-i18n="evt_force_halloween">🎃 Включить Хэллоуин</button>
       <button class="modal-btn" onclick="forceEvent('newYear')" style="background: #065f46; border-color: #6ee7b7 #047857 #047857 #6ee7b7;" data-i18n="evt_force_newyear">🎄 Включить Новый Год</button>
       <button class="modal-btn" onclick="forceEvent('valentine')" style="background: #be185d; border-color: #f9a8d4 #831843 #831843 #f9a8d4;" data-i18n="evt_force_valentine">💘 Включить День святого Валентина</button>
+      <button class="modal-btn" onclick="forceEvent('feb23')" style="background: #14532d; border-color: #4ade80 #052e16 #052e16 #4ade80;" data-i18n="evt_force_feb23">🪖 Включить 23 Февраля</button>
+      <button class="modal-btn" onclick="forceEvent('march8')" style="background: #db2777; border-color: #fbcfe8 #831843 #831843 #fbcfe8;" data-i18n="evt_force_march8">👸 Включить 8 Марта</button>
       <button class="modal-btn" onclick="forceEvent('april')" style="background: #a16207; border-color: #fde047 #713f12 #713f12 #fde047;" data-i18n="evt_force_april">🤡 Включить 1 апреля</button>
       <button class="modal-btn" onclick="forceEvent('blackMarket')" style="background: #1e1b4b; border-color: #a855f7 #4c1d95 #4c1d95 #a855f7;" data-i18n="evt_force_blackmarket">🌑 Включить Чёрный Рынок (3 дня)</button>
       <button class="modal-btn" onclick="forceEvent('none')" style="background: #4b5563; border-color: #9ca3af #374151 #374151 #9ca3af;" data-i18n="evt_force_none">❌ Выключить все (Классика)</button>
@@ -1186,14 +1189,24 @@
         candy_basket_inv_desc: "Предмет для ношения. Когда надета, увеличивает множитель ручного тапа на +0.5 (не влияет на автокликер).",
         clown_mask_inv_desc: "Предмет для ношения. Когда надета, увеличивает множитель автокликера на +0.15 (x0.15).",
         cupid_arrow_inv_desc: "Предмет для ношения. Когда надета, добавляет +500 к основному доходу за ручной тап.",
+        newyear_tree_inv_desc: "Предмет для ношения. Когда надета, добавляет +350 к основному доходу за ручной тап.",
+        hammer_inv_desc: "Предмет для ношения. Когда надет, добавляет +250 к доходу автокликера.",
+        lily_inv_desc: "Предмет для ношения. Когда надета, добавляет +250 к основному доходу за ручной тап.",
         event_market_tab_halloween: "🎃 Хеллоуин",
+        event_market_tab_newyear: "🎄 Новый год",
         event_market_tab_april: "🤡 1 Апреля",
         event_market_tab_valentine: "💖 День Святого Валентина",
-        event_market_subtitle_text: "Редкие праздничные предметы события",
+        event_market_tab_feb23: "🪖 23 Февраля",
+        event_market_tab_march8: "👸 8 Марта",
+        event_market_subtitle_text: "Праздничные предметы и скины события",
+        event_skin_desc: "Праздничный скин события (без бонусов)",
         event_items: {
           candy_basket: { name: "Корзинка сладостей", desc: "Даёт +0.5 к множителю ручного тапа, когда надета (предмет для ношения)", rarity: "Праздничный" },
+          newyear_tree: { name: "Новогодняя ёлка", desc: "Добавляет +350 к основному ручному тапу, когда надета (предмет для ношения)", rarity: "Праздничный" },
           clown_mask: { name: "Маска клоуна", desc: "Даёт +0.15 к множителю автокликера, когда надета (предмет для ношения)", rarity: "Праздничный" },
-          cupid_arrow: { name: "Стрела купидона", desc: "Добавляет +500 к основному ручному тапу, когда надета (предмет для ношения)", rarity: "Праздничный" }
+          cupid_arrow: { name: "Стрела купидона", desc: "Добавляет +500 к основному ручному тапу, когда надета (предмет для ношения)", rarity: "Праздничный" },
+          hammer_item: { name: "Молоток", desc: "Добавляет +250 к доходу автокликера, когда надет (предмет для ношения)", rarity: "Праздничный" },
+          lily_item: { name: "Лилия", desc: "Добавляет +250 к основному ручному тапу, когда надета (предмет для ношения)", rarity: "Праздничный" }
         },
         amulet_empty: "У вас пока нет предметов для ношения. Их можно купить на Чёрном рынке или в праздничных разделах.",
         amulet_future_note: "Новые предметы для ношения и слоты инвентаря появятся позже.",
@@ -1214,6 +1227,8 @@
           halloween_2026: "🎃 Хэллоуин 2026",
           newyear_2026: "🎄 Новогодний тапер 2026",
           valentine_2026: "💘 Валентинка 2026",
+          feb23_2026: "🪖 23 Февраля 2026",
+          march8_2026: "👸 8 Марта 2026",
           april_2026: "🤡 Розыгрыш 1 апреля"
         },
         history_empty: "Вы ещё не участвовали в событиях.",
@@ -1234,7 +1249,8 @@
         test_events_btn: "🧪 Тест Событий", test_events_title: "🧪 ТЕСТ СОБЫТИЙ",
         test_events_desc: "Выберите событие для включения (баннер скроется через 5 сек).",
         evt_force_halloween: "🎃 Включить Хэллоуин", evt_force_newyear: "🎄 Включить Новый Год",
-        evt_force_valentine: "💘 Включить День святого Валентина", evt_force_april: "🤡 Включить 1 апреля",
+        evt_force_valentine: "💘 Включить День святого Валентина", evt_force_feb23: "🪖 Включить 23 Февраля",
+        evt_force_march8: "👸 Включить 8 Марта", evt_force_april: "🤡 Включить 1 апреля",
         evt_force_blackmarket: "🌑 Включить Чёрный Рынок (3 дня)", evt_force_none: "❌ Выключить все (Классика)",
         close_btn: "Закрыть", info_title: "ИНСТРУКЦИЯ", info_close: "ПОНЯТНО",
         test_moai: "[ Для теста: Выбить 🗿 ]",
@@ -1250,6 +1266,8 @@
         evt_halloween: "🎃 Хэллоуин активен!",
         evt_newyear: "🎄 Новогоднее событие!",
         evt_valentine: "💘 День святого Валентина!",
+        evt_feb23: "🪖 С 23 Февраля!",
+        evt_march8: "👸 С 8 Марта!",
         evt_april: "🤡 1 апреля — время розыгрышей!",
         support_msg: "Если у вас возникли проблемы, напишите нам в Telegram: @negaduushchiyXD",
         min_withdraw: "Минимум 10 ₽", withdraw_msg: "Вывод {amount} ₽ (test)",
@@ -1395,14 +1413,24 @@
         candy_basket_inv_desc: "Wearable item. While equipped, increases manual tap multiplier by +0.5 (does not affect autoclicker).",
         clown_mask_inv_desc: "Wearable item. While equipped, increases autoclicker multiplier by +0.15 (x0.15).",
         cupid_arrow_inv_desc: "Wearable item. While equipped, adds +500 to main manual tap income.",
+        newyear_tree_inv_desc: "Wearable item. While equipped, adds +350 to main manual tap income.",
+        hammer_inv_desc: "Wearable item. While equipped, adds +250 to autoclicker income.",
+        lily_inv_desc: "Wearable item. While equipped, adds +250 to main manual tap income.",
         event_market_tab_halloween: "🎃 Halloween",
+        event_market_tab_newyear: "🎄 New Year",
         event_market_tab_april: "🤡 April 1st",
         event_market_tab_valentine: "💖 Valentine's Day",
-        event_market_subtitle_text: "Rare seasonal event items",
+        event_market_tab_feb23: "🪖 Feb 23",
+        event_market_tab_march8: "👸 March 8",
+        event_market_subtitle_text: "Seasonal event items and skins",
+        event_skin_desc: "Seasonal event skin (no bonuses)",
         event_items: {
           candy_basket: { name: "Candy Basket", desc: "Gives +0.5 to manual tap multiplier while equipped (wearable item)", rarity: "Event" },
+          newyear_tree: { name: "New Year Tree", desc: "Adds +350 to main manual tap while equipped (wearable item)", rarity: "Event" },
           clown_mask: { name: "Clown Mask", desc: "Gives +0.15 to autoclicker multiplier while equipped (wearable item)", rarity: "Event" },
-          cupid_arrow: { name: "Cupid's Arrow", desc: "Adds +500 to main manual tap while equipped (wearable item)", rarity: "Event" }
+          cupid_arrow: { name: "Cupid's Arrow", desc: "Adds +500 to main manual tap while equipped (wearable item)", rarity: "Event" },
+          hammer_item: { name: "Hammer", desc: "Adds +250 to autoclicker income while equipped (wearable item)", rarity: "Event" },
+          lily_item: { name: "Lily", desc: "Adds +250 to main manual tap while equipped (wearable item)", rarity: "Event" }
         },
         amulet_empty: "You have no wearable items yet. Buy them at the Black Market or Event tabs.",
         amulet_future_note: "More wearable items and inventory slots will arrive later.",
@@ -1423,6 +1451,8 @@
           halloween_2026: "🎃 Halloween 2026",
           newyear_2026: "🎄 New Year Tapper 2026",
           valentine_2026: "💘 Valentine 2026",
+          feb23_2026: "🪖 Defender's Day 2026",
+          march8_2026: "👸 March 8th 2026",
           april_2026: "🤡 April Fools Joke"
         },
         history_empty: "You haven't participated in any events yet.",
@@ -1443,7 +1473,8 @@
         test_events_btn: "🧪 Event Test", test_events_title: "🧪 EVENT TEST",
         test_events_desc: "Choose an event to enable (banner hides in 5s).",
         evt_force_halloween: "🎃 Enable Halloween", evt_force_newyear: "🎄 Enable New Year",
-        evt_force_valentine: "💘 Enable Valentine's Day", evt_force_april: "🤡 Enable April Fools",
+        evt_force_valentine: "💘 Enable Valentine's Day", evt_force_feb23: "🪖 Enable Feb 23",
+        evt_force_march8: "👸 Enable March 8", evt_force_april: "🤡 Enable April Fools",
         evt_force_blackmarket: "🌑 Enable Black Market (3 days)", evt_force_none: "❌ Disable all (Classic)",
         close_btn: "Close", info_title: "GUIDE", info_close: "GOT IT",
         test_moai: "[ For test: Hit 🗿 ]",
@@ -1459,6 +1490,8 @@
         evt_halloween: "🎃 Halloween is active!",
         evt_newyear: "🎄 New Year event!",
         evt_valentine: "💘 Valentine's Day!",
+        evt_feb23: "🪖 Happy Feb 23!",
+        evt_march8: "👸 Happy March 8!",
         evt_april: "🤡 April Fools joke day!",
         support_msg: "If you have any problems, write to us on Telegram: @negaduushchiyXD",
         min_withdraw: "Minimum 10 ₽", withdraw_msg: "Withdraw {amount} ₽ (test)",
@@ -2014,15 +2047,22 @@
 
     var skinsData = [
       { id: 0, name: "Обычная", en_name: "Default", price: 0, emoji: "🥔", image: "potato.png" },
-      { id: 2, name: "Призрак", en_name: "Ghost", price: 250000, emoji: "👻", image: "potato_ghost.png" },
+      { id: 10, name: "Милая картошка", en_name: "Cute Potato", price: 100000, emoji: "🥺", image: "potato_cute.png" },
+      { id: 2, name: "Призрак", en_name: "Ghost", price: 250000, emoji: "👻", image: "potato_ghost.png", eventOnly: "halloween" },
+      { id: 11, name: "Ёжик", en_name: "Hedgehog", price: 300000, emoji: "🦔", image: "potato_hedgehog.png" },
       { id: 1, name: "Золотая картошка", en_name: "Golden Potato", price: 650000, emoji: "🥇", image: "potato_gold.png" },
       { id: 5, name: "Машинка из картошки", en_name: "Potato Car", price: 1100000, emoji: "🚗", image: "potato_car.png" },
+      { id: 12, name: "Мисье картоха", en_name: "Monsieur Potato", price: 2500000, emoji: "🎩", image: "potato_monsieur.png" },
       { id: 3, name: "Тень", en_name: "Shadow", price: 1800000, emoji: "🌑", image: "potato_shadow.png", fromBlackMarket: true },
       { id: 4, name: "Глаз Хаоса", en_name: "Chaos Eye", price: 3500000, emoji: "👁️", image: "potato_chaos_eye.png", fromBlackMarket: true },
-      { id: 6, name: "Хэллоуинский скин", en_name: "Halloween Skin", price: 1500000, emoji: "🎃", image: "potato_halloween.png", eventOnly: "halloween" },
+      { id: 6, name: "Картошка-фонарь", en_name: "Lantern Potato", price: 1500000, emoji: "🎃", image: "potato_halloween.png", eventOnly: "halloween" },
+      { id: 13, name: "Монстр", en_name: "Monster", price: 750000, emoji: "🧟", image: "potato_monster.png", eventOnly: "halloween" },
       { id: 7, name: "Новогодний скин", en_name: "New Year Skin", price: 2000000, emoji: "🎄", image: "potato_newyear.png", eventOnly: "newYear" },
       { id: 8, name: "Скин Валентина", en_name: "Valentine Skin", price: 1000000, emoji: "💘", image: "potato_valentine.png", eventOnly: "valentine" },
-      { id: 9, name: "Скин 1 апреля", en_name: "April Fools Skin", price: 1, emoji: "🤡", image: "potato_april.png", eventOnly: "april" }
+      { id: 14, name: "Самолёт из картошки", en_name: "Potato Plane", price: 500000, emoji: "✈️", image: "potato_plane.png", eventOnly: "feb23" },
+      { id: 15, name: "Мягкая картошка", en_name: "Soft Potato", price: 500000, emoji: "🧸", image: "potato_soft.png", eventOnly: "march8" },
+      { id: 9, name: "Мемная картошка", en_name: "Meme Potato", price: 1, emoji: "🤡", image: "potato_april.png", eventOnly: "april" },
+      { id: 16, name: "Свинка", en_name: "Piggy", price: 50000, emoji: "🐷", image: "potato_pig.png", eventOnly: "april" }
     ];
 
     var blackMarketItemsData = [
@@ -2033,12 +2073,24 @@
     ];
 
     var eventMarketItemsData = [
-      { id: "candy_basket", icon: "🧺🍭", price: 700000, eventKey: "halloween" },
-      { id: "clown_mask", icon: "🤡", price: 250000, eventKey: "april" },
-      { id: "cupid_arrow", icon: "🏹💖", price: 1000000, eventKey: "valentine" }
+      { id: "candy_basket", icon: "🧺🍭", price: 700000, eventKey: "halloween", kind: "item" },
+      { id: "skin_lantern", icon: "🎃", price: 1500000, eventKey: "halloween", kind: "skin", skinId: 6 },
+      { id: "skin_monster", icon: "🧟", price: 750000, eventKey: "halloween", kind: "skin", skinId: 13 },
+      { id: "skin_ghost", icon: "👻", price: 250000, eventKey: "halloween", kind: "skin", skinId: 2 },
+      { id: "newyear_tree", icon: "🎄", price: 150000, eventKey: "newYear", kind: "item" },
+      { id: "skin_newyear", icon: "🎅", price: 2000000, eventKey: "newYear", kind: "skin", skinId: 7 },
+      { id: "cupid_arrow", icon: "🏹💖", price: 1000000, eventKey: "valentine", kind: "item" },
+      { id: "skin_valentine", icon: "💘", price: 1000000, eventKey: "valentine", kind: "skin", skinId: 8 },
+      { id: "hammer_item", icon: "🔨", price: 100000, eventKey: "feb23", kind: "item" },
+      { id: "skin_plane", icon: "✈️", price: 500000, eventKey: "feb23", kind: "skin", skinId: 14 },
+      { id: "lily_item", icon: "🌺", price: 100000, eventKey: "march8", kind: "item" },
+      { id: "skin_soft", icon: "🧸", price: 500000, eventKey: "march8", kind: "skin", skinId: 15 },
+      { id: "clown_mask", icon: "🤡", price: 250000, eventKey: "april", kind: "item" },
+      { id: "skin_meme", icon: "🤪", price: 1, eventKey: "april", kind: "skin", skinId: 9 },
+      { id: "skin_pig", icon: "🐷", price: 50000, eventKey: "april", kind: "skin", skinId: 16 }
     ];
 
-    var ALL_BADGE_KEYS = ["bm_regular", "halloween_2026", "newyear_2026", "valentine_2026", "april_2026"];
+    var ALL_BADGE_KEYS = ["bm_regular", "halloween_2026", "newyear_2026", "valentine_2026", "feb23_2026", "march8_2026", "april_2026"];
     var CALENDAR_ICONS = ["🪙", "💵", "💰", "💎", "🥔", "📦", "🔥", "⚡", "👑", "🌟", "🚀", "🍟"];
 
     var balance = parseFloat(safeStorage.getItem('potatoBalance')) || 0;
@@ -2076,7 +2128,16 @@
     var hasCupidArrow = safeStorage.getItem('hasCupidArrow') === 'true';
     var cupidArrowEquipped = safeStorage.getItem('cupidArrowEquipped') !== 'false';
 
-    var activeEvents = { blackMarket: false, halloween: false, newYear: false, valentine: false, april: false };
+    var hasNewYearTree = safeStorage.getItem('hasNewYearTree') === 'true';
+    var newYearTreeEquipped = safeStorage.getItem('newYearTreeEquipped') !== 'false';
+
+    var hasHammerItem = safeStorage.getItem('hasHammerItem') === 'true';
+    var hammerItemEquipped = safeStorage.getItem('hammerItemEquipped') !== 'false';
+
+    var hasLilyItem = safeStorage.getItem('hasLilyItem') === 'true';
+    var lilyItemEquipped = safeStorage.getItem('lilyItemEquipped') !== 'false';
+
+    var activeEvents = { blackMarket: false, halloween: false, newYear: false, valentine: false, feb23: false, march8: false, april: false };
     var manualEventsDisabled = safeStorage.getItem('manualEventsDisabled') === 'true';
     var forcedEventKey = safeStorage.getItem('forcedEventKey') || '';
     if (forcedEventKey === 'chess') { forcedEventKey = ''; safeStorage.setItem('forcedEventKey', ''); }
@@ -2310,7 +2371,9 @@
       return parseFloat(mult.toFixed(2));
     }
     function getEffectiveTapValue() {
-      var flatBonus = (hasCupidArrow && cupidArrowEquipped ? 500 : 0);
+      var flatBonus = (hasCupidArrow && cupidArrowEquipped ? 500 : 0)
+        + (hasNewYearTree && newYearTreeEquipped ? 350 : 0)
+        + (hasLilyItem && lilyItemEquipped ? 250 : 0);
       return (tapValue * getTotalTapMultiplier()) + flatBonus;
     }
     function getTotalAutoMultiplier() {
@@ -2318,7 +2381,8 @@
       return parseFloat(mult.toFixed(2));
     }
     function getEffectiveAutoValue() {
-      return autoValue * getTotalAutoMultiplier();
+      var flatAutoBonus = (hasHammerItem && hammerItemEquipped ? 250 : 0);
+      return (autoValue * getTotalAutoMultiplier()) + flatAutoBonus;
     }
     function getEffectiveAutoInterval() { return autoInterval; }
 
@@ -2358,6 +2422,15 @@
 
       safeStorage.setItem('hasCupidArrow', hasCupidArrow);
       safeStorage.setItem('cupidArrowEquipped', cupidArrowEquipped);
+
+      safeStorage.setItem('hasNewYearTree', hasNewYearTree);
+      safeStorage.setItem('newYearTreeEquipped', newYearTreeEquipped);
+
+      safeStorage.setItem('hasHammerItem', hasHammerItem);
+      safeStorage.setItem('hammerItemEquipped', hammerItemEquipped);
+
+      safeStorage.setItem('hasLilyItem', hasLilyItem);
+      safeStorage.setItem('lilyItemEquipped', lilyItemEquipped);
 
       safeStorage.setItem('manualEventsDisabled', manualEventsDisabled);
       safeStorage.setItem('forcedEventKey', forcedEventKey);
@@ -2450,15 +2523,31 @@
         recordEventParticipation({
           id: 'valentine_' + year, badgeKey: 'valentine_2026',
           nameRu: '💘 День святого Валентина ' + year, nameEn: '💘 Valentine\'s Day ' + year,
-          start: new Date(year, 1, 14).getTime(), end: new Date(year, 1, 14, 23, 59, 59).getTime(), active: true
+          start: new Date(year, 1, 14).getTime(), end: new Date(year, 1, 16, 23, 59, 59).getTime(), active: true
         });
         addBadge('valentine_2026');
+      }
+      if (activeEvents.feb23) {
+        recordEventParticipation({
+          id: 'feb23_' + year, badgeKey: 'feb23_2026',
+          nameRu: '🪖 23 Февраля ' + year, nameEn: '🪖 Defender\'s Day ' + year,
+          start: new Date(year, 1, 23).getTime(), end: new Date(year, 1, 23 + 6, 23, 59, 59).getTime(), active: true
+        });
+        addBadge('feb23_2026');
+      }
+      if (activeEvents.march8) {
+        recordEventParticipation({
+          id: 'march8_' + year, badgeKey: 'march8_2026',
+          nameRu: '👸 8 Марта ' + year, nameEn: '👸 March 8th ' + year,
+          start: new Date(year, 2, 8).getTime(), end: new Date(year, 2, 14, 23, 59, 59).getTime(), active: true
+        });
+        addBadge('march8_2026');
       }
       if (activeEvents.april) {
         recordEventParticipation({
           id: 'april_' + year, badgeKey: 'april_2026',
           nameRu: '🤡 1 апреля ' + year, nameEn: '🤡 April Fools ' + year,
-          start: new Date(year, 3, 1).getTime(), end: new Date(year, 3, 1, 23, 59, 59).getTime(), active: true
+          start: new Date(year, 3, 1).getTime(), end: new Date(year, 3, 7, 23, 59, 59).getTime(), active: true
         });
         addBadge('april_2026');
       }
@@ -2477,6 +2566,8 @@
         if (item.id.indexOf('halloween_') === 0 && !activeEvents.halloween) { item.active = false; historyChanged = true; }
         else if (item.id.indexOf('newyear_') === 0 && !activeEvents.newYear) { item.active = false; historyChanged = true; }
         else if (item.id.indexOf('valentine_') === 0 && !activeEvents.valentine) { item.active = false; historyChanged = true; }
+        else if (item.id.indexOf('feb23_') === 0 && !activeEvents.feb23) { item.active = false; historyChanged = true; }
+        else if (item.id.indexOf('march8_') === 0 && !activeEvents.march8) { item.active = false; historyChanged = true; }
         else if (item.id.indexOf('april_') === 0 && !activeEvents.april) { item.active = false; historyChanged = true; }
         else if (item.id.indexOf('black_market_') === 0 && !activeEvents.blackMarket) { item.active = false; historyChanged = true; }
       }
@@ -2510,6 +2601,12 @@
       } else if (eventType === 'valentine') {
         text.innerText = t.evt_valentine;
         banner.style.background = 'linear-gradient(90deg, #be185d, #831843)';
+      } else if (eventType === 'feb23') {
+        text.innerText = t.evt_feb23;
+        banner.style.background = 'linear-gradient(90deg, #14532d, #166534)';
+      } else if (eventType === 'march8') {
+        text.innerText = t.evt_march8;
+        banner.style.background = 'linear-gradient(90deg, #db2777, #f472b6)';
       } else if (eventType === 'april') {
         text.innerText = t.evt_april;
         banner.style.background = 'linear-gradient(90deg, #a16207, #713f12)';
@@ -2533,21 +2630,29 @@
 
       if (manualEventsDisabled) {
         activeEvents.blackMarket = false; activeEvents.halloween = false;
-        activeEvents.newYear = false; activeEvents.valentine = false; activeEvents.april = false;
+        activeEvents.newYear = false; activeEvents.valentine = false;
+        activeEvents.feb23 = false; activeEvents.march8 = false; activeEvents.april = false;
       } else if (forcedEventKey) {
         activeEvents.blackMarket = forcedEventKey === 'blackMarket';
         activeEvents.halloween = forcedEventKey === 'halloween';
         activeEvents.newYear = forcedEventKey === 'newYear';
         activeEvents.valentine = forcedEventKey === 'valentine';
+        activeEvents.feb23 = forcedEventKey === 'feb23';
+        activeEvents.march8 = forcedEventKey === 'march8';
         activeEvents.april = forcedEventKey === 'april';
         if (activeEvents.blackMarket && now >= blackMarketEnd) {
           blackMarketEnd = now + (3 * 24 * 60 * 60 * 1000);
         }
       } else {
+        var evYear = date.getFullYear();
+        var feb23Start = new Date(evYear, 1, 23, 0, 0, 0, 0).getTime();
+        var feb23End = new Date(evYear, 1, 23 + 6, 23, 59, 59, 999).getTime();
         activeEvents.halloween = (month === 10 && day >= 25) || (month === 11 && day <= 5);
         activeEvents.newYear = (month === 12 && day >= 20) || (month === 1 && day <= 10);
-        activeEvents.valentine = (month === 2 && day === 14);
-        activeEvents.april = (month === 4 && day === 1);
+        activeEvents.valentine = (month === 2 && day >= 14 && day <= 16);
+        activeEvents.feb23 = (now >= feb23Start && now <= feb23End);
+        activeEvents.march8 = (month === 3 && day >= 8 && day <= 14);
+        activeEvents.april = (month === 4 && day >= 1 && day <= 7);
 
         if (now < blackMarketEnd) {
           activeEvents.blackMarket = true;
@@ -2602,6 +2707,20 @@
             notifiedSeasons.push(vdKey); save();
             showEventNotice(t.season_open_title, t.season_open_text.replace('{eventName}', t.evt_valentine));
           }
+        } else if (activeEvents.feb23) {
+          triggerBannerFor5Sec('feb23');
+          var f23Key = 'feb23_' + yr;
+          if (notifiedSeasons.indexOf(f23Key) === -1) {
+            notifiedSeasons.push(f23Key); save();
+            showEventNotice(t.season_open_title, t.season_open_text.replace('{eventName}', t.evt_feb23));
+          }
+        } else if (activeEvents.march8) {
+          triggerBannerFor5Sec('march8');
+          var m8Key = 'march8_' + yr;
+          if (notifiedSeasons.indexOf(m8Key) === -1) {
+            notifiedSeasons.push(m8Key); save();
+            showEventNotice(t.season_open_title, t.season_open_text.replace('{eventName}', t.evt_march8));
+          }
         } else if (activeEvents.april) {
           triggerBannerFor5Sec('april');
           var afKey = 'april_' + yr;
@@ -2615,18 +2734,23 @@
 
     function updateSeasonVisuals() {
       if (!document.body) return;
-      document.body.classList.remove('season-halloween', 'season-newyear', 'season-valentine', 'season-april', 'season-blackmarket');
+      document.body.classList.remove('season-halloween', 'season-newyear', 'season-valentine', 'season-feb23', 'season-march8', 'season-april', 'season-blackmarket');
       if (activeEvents.halloween) document.body.classList.add('season-halloween');
       else if (activeEvents.newYear) document.body.classList.add('season-newyear');
       else if (activeEvents.valentine) document.body.classList.add('season-valentine');
+      else if (activeEvents.feb23) document.body.classList.add('season-feb23');
+      else if (activeEvents.march8) document.body.classList.add('season-march8');
       else if (activeEvents.april) document.body.classList.add('season-april');
       else if (activeEvents.blackMarket) document.body.classList.add('season-blackmarket');
     }
 
     function getActiveEventMarketKey() {
       if (activeEvents.halloween) return 'halloween';
+      if (activeEvents.newYear) return 'newYear';
       if (activeEvents.april) return 'april';
       if (activeEvents.valentine) return 'valentine';
+      if (activeEvents.feb23) return 'feb23';
+      if (activeEvents.march8) return 'march8';
       return null;
     }
 
@@ -2636,7 +2760,7 @@
       playHaptic('medium');
       showScreen('shop');
       if (evType === 'blackMarket' && activeEvents.blackMarket) switchShopTab('blackmarket');
-      else if ((evType === 'halloween' || evType === 'april' || evType === 'valentine') && getActiveEventMarketKey()) switchShopTab('eventmarket');
+      else if ((evType === 'halloween' || evType === 'newYear' || evType === 'april' || evType === 'valentine' || evType === 'feb23' || evType === 'march8') && getActiveEventMarketKey()) switchShopTab('eventmarket');
       else switchShopTab('skins');
     };
 
@@ -2655,22 +2779,30 @@
         evTab.classList.remove('long-title');
         if (evMarketKey === 'halloween') {
           evTab.innerText = t.event_market_tab_halloween;
+        } else if (evMarketKey === 'newYear') {
+          evTab.innerText = t.event_market_tab_newyear;
         } else if (evMarketKey === 'april') {
           evTab.innerText = t.event_market_tab_april;
         } else if (evMarketKey === 'valentine') {
           evTab.innerText = t.event_market_tab_valentine;
           evTab.classList.add('long-title');
+        } else if (evMarketKey === 'feb23') {
+          evTab.innerText = t.event_market_tab_feb23;
+        } else if (evMarketKey === 'march8') {
+          evTab.innerText = t.event_market_tab_march8;
         }
       }
       if (evSubEl) evSubEl.innerText = t.event_market_subtitle_text;
 
       if (shopBadge) {
-        if (activeEvents.blackMarket || activeEvents.halloween || activeEvents.newYear || activeEvents.valentine || activeEvents.april) {
+        if (activeEvents.blackMarket || activeEvents.halloween || activeEvents.newYear || activeEvents.valentine || activeEvents.feb23 || activeEvents.march8 || activeEvents.april) {
           shopBadge.style.display = 'block';
           if (activeEvents.blackMarket) shopBadge.innerText = '🌑';
           else if (activeEvents.halloween) shopBadge.innerText = '🎃';
           else if (activeEvents.newYear) shopBadge.innerText = '🎄';
           else if (activeEvents.valentine) shopBadge.innerText = '💘';
+          else if (activeEvents.feb23) shopBadge.innerText = '🪖';
+          else if (activeEvents.march8) shopBadge.innerText = '👸';
           else if (activeEvents.april) shopBadge.innerText = '🤡';
         } else {
           shopBadge.style.display = 'none';
@@ -2701,7 +2833,8 @@
 
     window.forceEvent = function(eventName) {
       activeEvents.blackMarket = false; activeEvents.halloween = false;
-      activeEvents.newYear = false; activeEvents.valentine = false; activeEvents.april = false;
+      activeEvents.newYear = false; activeEvents.valentine = false;
+      activeEvents.feb23 = false; activeEvents.march8 = false; activeEvents.april = false;
       hideEventBanner();
 
       if (eventName === 'none') {
@@ -2711,6 +2844,8 @@
         if (eventName === 'halloween') { activeEvents.halloween = true; triggerBannerFor5Sec('halloween'); }
         else if (eventName === 'newYear') { activeEvents.newYear = true; triggerBannerFor5Sec('newYear'); }
         else if (eventName === 'valentine') { activeEvents.valentine = true; triggerBannerFor5Sec('valentine'); }
+        else if (eventName === 'feb23') { activeEvents.feb23 = true; triggerBannerFor5Sec('feb23'); }
+        else if (eventName === 'march8') { activeEvents.march8 = true; triggerBannerFor5Sec('march8'); }
         else if (eventName === 'april') { activeEvents.april = true; triggerBannerFor5Sec('april'); }
         else if (eventName === 'blackMarket') {
           activeEvents.blackMarket = true; bmCycleId += 1; lastBlackMarket = Date.now();
@@ -2979,13 +3114,27 @@
         var item = eventMarketItemsData[i];
         if (item.eventKey !== activeKey) continue;
 
-        var loc = (t.event_items && t.event_items[item.id]) ? t.event_items[item.id] : { name: item.id, desc: '', rarity: '' };
-        var alreadyBought = (item.id === 'candy_basket' && hasCandyBasket) ||
-                            (item.id === 'clown_mask' && hasClownMask) ||
-                            (item.id === 'cupid_arrow' && hasCupidArrow);
+        var isSkinLot = item.kind === 'skin';
+        var skinObj = isSkinLot ? skinsData.find(function(s) { return s.id === item.skinId; }) : null;
+        var loc = !isSkinLot && (t.event_items && t.event_items[item.id])
+          ? t.event_items[item.id]
+          : {
+              name: skinObj ? (currentLang === 'en' ? skinObj.en_name : skinObj.name) : item.id,
+              desc: t.event_skin_desc,
+              rarity: currentLang === 'en' ? 'Event Skin' : 'Праздничный скин'
+            };
+
+        var alreadyBought = isSkinLot
+          ? (ownedSkins.indexOf(item.skinId) !== -1)
+          : ((item.id === 'candy_basket' && hasCandyBasket) ||
+             (item.id === 'newyear_tree' && hasNewYearTree) ||
+             (item.id === 'clown_mask' && hasClownMask) ||
+             (item.id === 'cupid_arrow' && hasCupidArrow) ||
+             (item.id === 'hammer_item' && hasHammerItem) ||
+             (item.id === 'lily_item' && hasLilyItem));
 
         var card = document.createElement('div');
-        card.className = 'card rgb-glow';
+        card.className = 'card' + (!isSkinLot ? ' rgb-glow' : '');
         card.innerHTML =
           '<div class="card-icon">' + item.icon + '</div>' +
           '<div class="card-content">' +
@@ -3006,12 +3155,17 @@
             return function() {
               if (balance < lot.price) { playHaptic('error'); showGameAlert(t.not_enough_money, { type: 'error', icon: '💸' }); return; }
               balance -= lot.price;
-              if (lot.id === 'candy_basket') { hasCandyBasket = true; candyBasketEquipped = true; }
+              if (lot.kind === 'skin') {
+                if (ownedSkins.indexOf(lot.skinId) === -1) ownedSkins.push(lot.skinId);
+              } else if (lot.id === 'candy_basket') { hasCandyBasket = true; candyBasketEquipped = true; }
+              else if (lot.id === 'newyear_tree') { hasNewYearTree = true; newYearTreeEquipped = true; }
               else if (lot.id === 'clown_mask') { hasClownMask = true; clownMaskEquipped = true; }
               else if (lot.id === 'cupid_arrow') { hasCupidArrow = true; cupidArrowEquipped = true; }
+              else if (lot.id === 'hammer_item') { hasHammerItem = true; hammerItemEquipped = true; }
+              else if (lot.id === 'lily_item') { hasLilyItem = true; lilyItemEquipped = true; }
 
-              playSound('buy_gold'); playHaptic('success');
-              updateUI(); updateAutoInfo(); renderEventMarket(); renderInventory();
+              if (lot.kind === 'skin' && lot.skinId === 2) playSound('buy_ghost'); else playSound('buy_gold'); playHaptic('success');
+              updateUI(); updateAutoInfo(); renderShop(); renderEventMarket(); renderInventory();
             };
           })(item);
         }
@@ -3603,7 +3757,7 @@
       for (var i = 0; i < skinsData.length; i++) {
         var skin = skinsData[i]; var isOwned = ownedSkins.indexOf(skin.id) !== -1; var isEquipped = equippedSkin === skin.id;
         if (skin.fromBlackMarket && !isOwned) continue;
-        if (skin.eventOnly && !isOwned && !activeEvents[skin.eventOnly]) continue;
+        if (skin.eventOnly && !isOwned) continue;
 
         var card = document.createElement('div'); card.className = 'card shop-card';
         var isLocked = (!isOwned && skin.id !== 0);
@@ -3671,6 +3825,24 @@
       updateUI(); renderInventory(); playHaptic('medium');
     };
 
+    window.toggleNewYearTreeWear = function() {
+      if (!hasNewYearTree) return;
+      newYearTreeEquipped = !newYearTreeEquipped;
+      updateUI(); renderInventory(); playHaptic('medium');
+    };
+
+    window.toggleHammerItemWear = function() {
+      if (!hasHammerItem) return;
+      hammerItemEquipped = !hammerItemEquipped;
+      updateUI(); updateAutoInfo(); renderInventory(); playHaptic('medium');
+    };
+
+    window.toggleLilyItemWear = function() {
+      if (!hasLilyItem) return;
+      lilyItemEquipped = !lilyItemEquipped;
+      updateUI(); renderInventory(); playHaptic('medium');
+    };
+
     function appendWearableInventoryCard(icon, name, isEquipped, desc, toggleFn) {
       var statusText = isEquipped ? t.worn_status : t.unworn_status;
       var card = document.createElement('div');
@@ -3703,14 +3875,23 @@
       if (hasCandyBasket) {
         appendWearableInventoryCard('🧺🍭', t.event_items.candy_basket.name, candyBasketEquipped, t.candy_basket_inv_desc, window.toggleCandyBasketWear);
       }
+      if (hasNewYearTree) {
+        appendWearableInventoryCard('🎄', t.event_items.newyear_tree.name, newYearTreeEquipped, t.newyear_tree_inv_desc, window.toggleNewYearTreeWear);
+      }
       if (hasClownMask) {
         appendWearableInventoryCard('🤡', t.event_items.clown_mask.name, clownMaskEquipped, t.clown_mask_inv_desc, window.toggleClownMaskWear);
       }
       if (hasCupidArrow) {
         appendWearableInventoryCard('🏹💖', t.event_items.cupid_arrow.name, cupidArrowEquipped, t.cupid_arrow_inv_desc, window.toggleCupidArrowWear);
       }
+      if (hasHammerItem) {
+        appendWearableInventoryCard('🔨', t.event_items.hammer_item.name, hammerItemEquipped, t.hammer_inv_desc, window.toggleHammerItemWear);
+      }
+      if (hasLilyItem) {
+        appendWearableInventoryCard('🌺', t.event_items.lily_item.name, lilyItemEquipped, t.lily_inv_desc, window.toggleLilyItemWear);
+      }
 
-      if (!hasMoaiAmulet && !hasKingCrown && !hasCandyBasket && !hasClownMask && !hasCupidArrow) {
+      if (!hasMoaiAmulet && !hasKingCrown && !hasCandyBasket && !hasNewYearTree && !hasClownMask && !hasCupidArrow && !hasHammerItem && !hasLilyItem) {
         var emptyCard = document.createElement('div');
         emptyCard.className = 'card';
         emptyCard.innerHTML = '<div class="card-content"><div class="card-desc" style="margin-bottom:0;">' + t.amulet_empty + '</div></div>';
@@ -4964,7 +5145,6 @@
     if (safeStorage.getItem('potatoBanned') === '1') {
       showBanModal();
     }
-  </script>
   </script>
 </body>
 </html>
