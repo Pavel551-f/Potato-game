@@ -2774,16 +2774,21 @@
       snapshot.potatoGuardSig = sig;
       safeStorage.setItem(UNIFIED_SAVE_KEY, JSON.stringify(snapshot));
       safeStorage.setItem('potatoGuardSig', sig);
-      if (typeof scheduleBackendProfileSync === 'function') scheduleBackendProfileSync();
+      hasServerUnsavedChanges = true;
+      if (!arguments[0] && typeof scheduleBackendProfileSync === 'function') scheduleBackendProfileSync();
     }
 
     var localSaveTimer = null;
-    function flushSave() {
+    function flushSave(ev) {
       if (localSaveTimer) {
         clearTimeout(localSaveTimer);
         localSaveTimer = null;
       }
-      save();
+      var isLifecycleUnload = Boolean(ev && typeof ev === 'object' && ev.type);
+      save(isLifecycleUnload);
+      if (isLifecycleUnload && typeof sendBeaconSyncToServer === 'function') {
+        sendBeaconSyncToServer();
+      }
     }
     function scheduleSave(immediate) {
       if (immediate) {
@@ -4818,6 +4823,9 @@
     var isSearchingFriend = false;
     var backendSyncTimer = null;
     var lastBackendSyncAt = 0;
+    var hasServerUnsavedChanges = false;
+    var lastBeaconSentAt = 0;
+    var lastBeaconStateKey = '';
 
     function getCleanApiBaseUrl() {
       return String(API_BASE_URL || '').trim().replace(/\/+$/, '');
@@ -4982,47 +4990,128 @@
       showGameAlert(t.id_copied_msg.replace('{id}', myPlayerId), { type: 'success', icon: '📋' });
     };
 
-    function syncPlayerProfileWithServer(callback) {
-      if (!isOnlineFriendsMode()) {
-        if (callback) callback();
-        return;
-      }
-      var baseUrl = getCleanApiBaseUrl();
+    function buildSyncPayload() {
       var u = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user : {};
       var deviceKey = safeStorage.getItem('potatoDeviceKey');
       if (!deviceKey) {
         deviceKey = 'dev_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 9);
         safeStorage.setItem('potatoDeviceKey', deviceKey);
       }
-      var payload = {
-            tgId: u.id ? String(u.id) : null,
-    deviceKey: deviceKey,
-    devBypass: Boolean(devBonusUsed),
-    localPlayerId: myPlayerId,
-    username: u.username || '',
-    firstName: u.first_name || '',
-    lastName: u.last_name || '',
-    name: userName || t.player,
-    photoUrl: userPhoto || '',
-    totalTaps: totalTaps,
-    balance: Number(balance.toFixed(3)),
-    maxUpgrade: maxUpgrade,
-    equippedSkin: equippedSkin,
-    badges: getDisplayedProfileBadges()
-  };
+      return {
+        tgId: u.id ? String(u.id) : null,
+        deviceKey: deviceKey,
+        devBypass: Boolean(devBonusUsed),
+        localPlayerId: myPlayerId,
+        username: u.username || '',
+        firstName: u.first_name || '',
+        lastName: u.last_name || '',
+        name: userName || t.player,
+        photoUrl: userPhoto || '',
+        totalTaps: totalTaps,
+        balance: Number(balance.toFixed(3)),
+        maxUpgrade: maxUpgrade,
+        equippedSkin: equippedSkin,
+        badges: getDisplayedProfileBadges(),
+        ts: Date.now()
+      };
+    }
 
-  if (syncPlayerProfileWithServer._inFlight) {
-    return;
-  }
-  syncPlayerProfileWithServer._inFlight = true;
-  fetch(baseUrl + '/api/sync', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload)
-  })
-  .then(function(res) { return res.json(); })
-              .then(function(data) {
+    function sendBeaconSyncToServer() {
+      if (!isOnlineFriendsMode()) return false;
+      if (!hasServerUnsavedChanges) return false;
+      if (myPlayerId <= 0 && totalTaps < 1 && !tgUserId) return false;
+
+      if (backendSyncTimer) {
+        clearTimeout(backendSyncTimer);
+        backendSyncTimer = null;
+      }
+
+      var baseUrl = getCleanApiBaseUrl();
+      var payload = buildSyncPayload();
+      var stateKey = [
+        payload.localPlayerId,
+        payload.totalTaps,
+        payload.balance,
+        payload.maxUpgrade,
+        payload.equippedSkin,
+        JSON.stringify(payload.badges)
+      ].join('|');
+
+      var now = Date.now();
+      if (stateKey === lastBeaconStateKey && (now - lastBeaconSentAt) < 2000) {
+        return false;
+      }
+
+      var rawJson = JSON.stringify(payload);
+      var sent = false;
+
+      if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
+        try {
+          var blob = new Blob([rawJson], { type: 'text/plain;charset=UTF-8' });
+          sent = navigator.sendBeacon(baseUrl + '/api/sync', blob);
+        } catch (e) {
+          sent = false;
+        }
+      }
+
+      if (!sent && typeof fetch === 'function') {
+        try {
+          fetch(baseUrl + '/api/sync', {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+            body: rawJson,
+            keepalive: true
+          }).catch(function() {});
+          sent = true;
+        } catch (e2) {}
+      }
+
+      if (sent) {
+        hasServerUnsavedChanges = false;
+        lastBeaconSentAt = now;
+        lastBeaconStateKey = stateKey;
+        lastBackendSyncAt = now;
+      }
+      return sent;
+    }
+
+    function syncPlayerProfileWithServer(callback) {
+      if (!isOnlineFriendsMode()) {
+        if (callback) callback();
+        return;
+      }
+      var baseUrl = getCleanApiBaseUrl();
+      var payload = buildSyncPayload();
+      var sentSnapshotKey = [
+        payload.totalTaps,
+        payload.balance,
+        payload.maxUpgrade,
+        payload.equippedSkin,
+        JSON.stringify(payload.badges)
+      ].join('|');
+
+      if (syncPlayerProfileWithServer._inFlight) {
+        return;
+      }
+      syncPlayerProfileWithServer._inFlight = true;
+      fetch(baseUrl + '/api/sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      })
+      .then(function(res) { return res.json(); })
+      .then(function(data) {
         if (data && data.ok) {
+          var currentSnapshotKey = [
+            totalTaps,
+            Number(balance.toFixed(3)),
+            maxUpgrade,
+            equippedSkin,
+            JSON.stringify(getDisplayedProfileBadges())
+          ].join('|');
+          if (currentSnapshotKey === sentSnapshotKey) {
+            hasServerUnsavedChanges = false;
+          }
           if (safeStorage.getItem('potatoBanned') === '1') {
             safeStorage.setItem('potatoBanned', '0');
             if (typeof hideBanModal === 'function') hideBanModal();
@@ -5678,11 +5767,18 @@
       }, 350);
     }
 
-    document.addEventListener('visibilitychange', function() {
-      if (document.visibilityState === 'hidden') flushSave();
+    document.addEventListener('visibilitychange', function(ev) {
+      if (document.visibilityState === 'hidden') flushSave(ev);
     });
     window.addEventListener('pagehide', flushSave);
     window.addEventListener('beforeunload', flushSave);
+    if (tg && typeof tg.onEvent === 'function') {
+      try {
+        tg.onEvent('deactivated', function() {
+          flushSave({ type: 'tg_deactivated' });
+        });
+      } catch (e) {}
+    }
         </script>
     <div id="acVerifyModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.88); z-index:10100; align-items:center; justify-content:center; padding:20px;">
     <form onsubmit="event.preventDefault(); verifyAcAnswer(); return false;" style="background:#2e1065; border:3px solid; border-color:#a855f7 #4c1d95 #4c1d95 #a855f7; padding:18px; max-width:310px; width:100%; text-align:center; color:#fff; font-family:'Press Start 2P', monospace;">
