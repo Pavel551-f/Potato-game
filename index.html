@@ -5549,15 +5549,24 @@
       return 'none';
     }
 
+    var lastServerSyncOk = null;
+    var lastServerSyncError = '';
+
     function updateMyIdDisplays() {
-      var idText = myPlayerId > 0 ? ('#' + myPlayerId) : (currentLang === 'ru' ? 'тапни 1 раз' : 'tap once');
+      var idText = myPlayerId > 0
+        ? ('#' + myPlayerId)
+        : (totalTaps >= 1
+            ? (currentLang === 'ru' ? 'получение...' : 'getting ID...')
+            : (currentLang === 'ru' ? 'тапни 1 раз' : 'tap once'));
       var profileBadge = getEl('profileIdBadge');
       if (profileBadge) profileBadge.innerText = 'ID: ' + idText + (myPlayerId > 0 ? ' 📋' : '');
       var friendsIdLabel = getEl('friendsMyIdLabel');
       if (friendsIdLabel) {
         friendsIdLabel.innerText = myPlayerId > 0
           ? t.my_id_prefix.replace('{id}', myPlayerId)
-          : (currentLang === 'ru' ? 'Ваш ID: тапните 1 раз' : 'Your ID: tap once');
+          : (totalTaps >= 1
+              ? (currentLang === 'ru' ? 'Ваш ID: нажми для запроса' : 'Your ID: tap to retry')
+              : (currentLang === 'ru' ? 'Ваш ID: тапните 1 раз' : 'Your ID: tap once'));
       }
       var searchInput = getEl('friendSearchInput');
       if (searchInput) searchInput.placeholder = t.search_id_placeholder;
@@ -5578,8 +5587,32 @@
 
     window.copyMyPlayerId = function() {
       if (myPlayerId <= 0) {
+        if (totalTaps >= 1 && isOnlineFriendsMode()) {
+          playHaptic('medium');
+          syncPlayerProfileWithServer(function(data) {
+            if (data && data.ok && myPlayerId > 0) {
+              showGameAlert(
+                currentLang === 'ru' ? ('Ваш ID получен: #' + myPlayerId) : ('Your ID is ready: #' + myPlayerId),
+                { type: 'success', icon: '🆔' }
+              );
+            } else {
+              showGameAlert(
+                currentLang === 'ru'
+                  ? ('Нет связи с сервером' + (lastServerSyncError ? ' (' + lastServerSyncError + ')' : '') + '. Проверьте интернет или включите VPN.')
+                  : ('Server unreachable. Check internet or enable VPN.'),
+                { type: 'error', icon: '📡' }
+              );
+            }
+          });
+          return;
+        }
         playHaptic('error');
-        showGameAlert(currentLang === 'ru' ? 'Сделайте хотя бы 1 тап по картошке, чтобы получить ваш личный ID!' : 'Tap the potato at least once to get your personal ID!', { type: 'error', icon: '🥔' });
+        showGameAlert(
+          currentLang === 'ru'
+            ? 'Сделайте хотя бы 1 тап по картошке, чтобы получить ваш личный ID!'
+            : 'Tap the potato at least once to get your personal ID!',
+          { type: 'error', icon: '🥔' }
+        );
         return;
       }
       var idStr = String(myPlayerId);
@@ -5691,6 +5724,11 @@
         if (callback) callback();
         return;
       }
+      var now = Date.now();
+      if (syncPlayerProfileWithServer._inFlight && (now - (syncPlayerProfileWithServer._startedAt || 0) < 8500)) {
+        return;
+      }
+
       var baseUrl = getCleanApiBaseUrl();
       var payload = buildSyncPayload();
       var sentSnapshotKey = [
@@ -5701,18 +5739,28 @@
         JSON.stringify(payload.badges)
       ].join('|');
 
-      if (syncPlayerProfileWithServer._inFlight) {
-        return;
-      }
       syncPlayerProfileWithServer._inFlight = true;
-      fetch(baseUrl + '/api/sync', {
+      syncPlayerProfileWithServer._startedAt = now;
+
+      var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      var timeoutId = controller ? setTimeout(function() {
+        try { controller.abort(); } catch (e) {}
+      }, 8000) : null;
+
+      var fetchOpts = {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
-      })
+      };
+      if (controller) fetchOpts.signal = controller.signal;
+
+      fetch(baseUrl + '/api/sync', fetchOpts)
       .then(function(res) { return res.json(); })
       .then(function(data) {
+        if (timeoutId) clearTimeout(timeoutId);
         if (data && data.ok) {
+          lastServerSyncOk = true;
+          lastServerSyncError = '';
           var currentSnapshotKey = [
             totalTaps,
             Number(balance.toFixed(3)),
@@ -5738,22 +5786,39 @@
             updateMyIdDisplays();
           }
         } else if (data && data.banned) {
+          lastServerSyncOk = true;
           if (data.playerId) {
             myPlayerId = parseInt(data.playerId, 10) || myPlayerId;
             safeStorage.setItem('potatoMyPlayerId', myPlayerId);
           }
           safeStorage.setItem('potatoBanned', '1');
           if (typeof showBanModal === 'function') showBanModal(myPlayerId);
+        } else {
+          lastServerSyncOk = false;
+          lastServerSyncError = (data && data.error) ? String(data.error) : 'HTTP error';
+          updateMyIdDisplays();
         }
+        if (currentScreenName === 'friends') renderFriendsScreen();
         if (callback) callback(data);
       })
-      .catch(function() {
+      .catch(function(err) {
+        if (timeoutId) clearTimeout(timeoutId);
+        lastServerSyncOk = false;
+        lastServerSyncError = (err && err.name === 'AbortError') ? 'Таймаут 8с' : 'Нет ответа';
+        updateMyIdDisplays();
+        if (currentScreenName === 'friends') renderFriendsScreen();
         if (callback) callback(null);
       })
       .finally(function() {
         syncPlayerProfileWithServer._inFlight = false;
       });
     }
+
+    setInterval(function() {
+      if (isOnlineFriendsMode() && myPlayerId <= 0 && totalTaps >= 1) {
+        syncPlayerProfileWithServer();
+      }
+    }, 5000);
 
     function scheduleBackendProfileSync() {
       if (!isOnlineFriendsMode()) return;
@@ -6326,7 +6391,15 @@
 
       var statusEl = getEl('friendsSyncStatus');
       if (statusEl) {
-        statusEl.innerText = isOnlineFriendsMode() ? t.friends_mode_online : t.friends_mode_local;
+        if (!isOnlineFriendsMode()) {
+          statusEl.innerText = t.friends_mode_local;
+        } else if (lastServerSyncOk === false) {
+          statusEl.innerText = currentLang === 'ru'
+            ? '⚠️ Нет связи с сервером (' + lastServerSyncError + '). Включите VPN.'
+            : '⚠️ Server unreachable (' + lastServerSyncError + '). Try VPN.';
+        } else {
+          statusEl.innerText = t.friends_mode_online;
+        }
       }
     }
 
